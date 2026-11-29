@@ -1,6 +1,9 @@
 allowBuilds:
+  '@parcel/watcher': false
   esbuild: true
   "@swc/core": true
 minimumReleaseAgeExclude:
   - "@tanstack/query-core@5.105.1"
   - "@tanstack/react-query@5.105.1"
+  - "@eslint/config-array@0.23.7"
+  - eslint@10.16.0
