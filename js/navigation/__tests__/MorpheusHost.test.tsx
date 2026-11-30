@@ -1,4 +1,5 @@
 import { render, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { configureAuthBridge } from "../../api/http";
 import { MorpheusHost } from "../MorpheusHost";
@@ -31,11 +32,13 @@ describe("MorpheusHost", () => {
 
     try {
       render(
-        <MemoryRouter>
-          <MorpheusHost>
-            <div />
-          </MorpheusHost>
-        </MemoryRouter>,
+        <QueryClientProvider client={new QueryClient()}>
+          <MemoryRouter>
+            <MorpheusHost>
+              <div />
+            </MorpheusHost>
+          </MemoryRouter>
+        </QueryClientProvider>,
       );
 
       await waitFor(() => expect(fetchMock).toHaveBeenCalled());

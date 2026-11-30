@@ -1,5 +1,6 @@
 import { useMemo, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   MorpheusChatProvider,
   MorpheusLauncher,
@@ -10,6 +11,8 @@ import {
 import { API_BASE_URL } from "../api/config";
 import { apiFetch, type ApiFetchOptions } from "../api/http";
 import { openAuthenticatedEventStream } from "../api/sse";
+import { createChartAdapter } from "../pages/dashboard/createChartAdapter";
+import { createDashboardAdapter } from "../pages/dashboard/createDashboardAdapter";
 import { PAGES } from "./pages";
 
 const STATIC_PATHS = new Set(
@@ -49,8 +52,10 @@ const openEventStream = (
 /** Wraps the shell with the lx_client Morpheus chat provider. */
 export function MorpheusHost({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
-  const config = useMemo<MorpheusChatConfig>(
-    () => ({
+  const queryClient = useQueryClient();
+  const config = useMemo<MorpheusChatConfig>(() => {
+    const charts = createChartAdapter(queryClient);
+    return {
       apiBaseUrl: `${API_BASE_URL}/morpheus`,
       navigate: (path) => navigate(path),
       canNavigate,
@@ -58,9 +63,19 @@ export function MorpheusHost({ children }: { children: ReactNode }) {
       storageNamespace: "obolargus_morpheus_chat",
       fetchImpl: authenticatedFetch,
       openEventStream,
-    }),
-    [navigate],
-  );
+      surfaces: {
+        adapters: ["dashboardData", "instrumentSearch"],
+        services: {
+          dashboardData: createDashboardAdapter(
+            queryClient,
+            undefined,
+            charts,
+          ),
+          instrumentSearch: charts.searchInstruments,
+        },
+      },
+    };
+  }, [navigate, queryClient]);
   return (
     <MorpheusChatProvider config={config}>{children}</MorpheusChatProvider>
   );
