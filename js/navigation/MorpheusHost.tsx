@@ -9,6 +9,7 @@ import {
   type MorpheusStreamEvent,
 } from "lx_client/js/components/MorpheusChat";
 import { API_BASE_URL } from "../api/config";
+import { useAuthStore } from "../auth/store";
 import { apiFetch, type ApiFetchOptions } from "../api/http";
 import { openAuthenticatedEventStream } from "../api/sse";
 import { createChartAdapter } from "../pages/dashboard/createChartAdapter";
@@ -53,6 +54,7 @@ const openEventStream = (
 export function MorpheusHost({ children }: { children: ReactNode }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const actorId = useAuthStore((state) => state.actor?.id ?? "anonymous");
   const config = useMemo<MorpheusChatConfig>(() => {
     const charts = createChartAdapter(queryClient);
     return {
@@ -61,6 +63,7 @@ export function MorpheusHost({ children }: { children: ReactNode }) {
       canNavigate,
       maskSelectors: ["[data-morpheus-sensitive]"],
       storageNamespace: "obolargus_morpheus_chat",
+      libraryNamespace: `obolargus_morpheus_library_${actorId}`,
       fetchImpl: authenticatedFetch,
       openEventStream,
       surfaces: {
@@ -75,7 +78,7 @@ export function MorpheusHost({ children }: { children: ReactNode }) {
         },
       },
     };
-  }, [navigate, queryClient]);
+  }, [actorId, navigate, queryClient]);
   return (
     <MorpheusChatProvider config={config}>{children}</MorpheusChatProvider>
   );
