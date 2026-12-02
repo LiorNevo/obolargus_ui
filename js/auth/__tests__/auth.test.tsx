@@ -1,10 +1,10 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { AuthGate } from "../AuthGate";
 import { loadGoogleIdentityServices } from "../gis";
 import { useAuthStore } from "../store";
-import { UserMenu } from "../UserMenu";
+import { UserSettings } from "../UserSettings";
 import {
   clearOfflineCachesForIdentityChange,
 } from "../../offline/identityBoundary";
@@ -179,11 +179,8 @@ describe("auth UI", () => {
       failedCaches: ["obolargus-api"],
       completedAt: 0,
     });
-    renderWithQuery(<UserMenu />);
+    renderWithQuery(<UserSettings />);
 
-    await userEvent.click(
-      screen.getByRole("button", { name: /Account menu for owner@example/i }),
-    );
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     await waitFor(() =>
@@ -244,26 +241,17 @@ describe("auth UI", () => {
     );
   });
 
-  it("signs out through the user menu and clears identity caches", async () => {
+  it("signs out through application settings and clears identity caches", async () => {
     useAuthStore.setState({
       status: "signedIn",
       actor: { id: "actor-1", email: "owner@example.com" },
       accessToken: "access-1",
       refreshToken: "refresh-1",
     });
-    const { client } = renderWithQuery(<UserMenu />);
+    const { client } = renderWithQuery(<UserSettings />);
     const clearSpy = jest.spyOn(client, "clear");
 
-    await userEvent.click(
-      screen.getByRole("button", { name: /Account menu for owner@example/i }),
-    );
-    expect(screen.getByRole("dialog", { name: "Account menu" })).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("dialog", { name: "Account menu" })).getByText(
-        "owner@example.com",
-      ),
-    ).toBeInTheDocument();
-
+    expect(screen.getByText("owner@example.com")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Sign out" }));
 
     await waitFor(() => expect(mockedClearCaches).toHaveBeenCalledWith("sign-out"));

@@ -13,6 +13,15 @@ Operational rules for contributors and AI agents working in this app.
   application components may deep-import `lx_client/js/...` (matching the
   existing docs-runner usage); placeholder-only components must not import from
   `lx_client` until its npm entry is built.
+- Theme values come from `lx_client/js/styles/tokens.json`; see
+  `lx_client/js/styles/README.md`. Do not add `--obolargus-*`, `--primary`,
+  `--surface`, or other parallel token names in app CSS.
+- Product code MUST NOT render native controls or tables (`button`, `input`,
+  `select`, `textarea`, `table`, `dialog`, `details`, `summary`, `progress`,
+  `meter`). Use the matching `lx_client` component instead; add a missing
+  primitive to `lx_client` rather than a local one. `js/__tests__/nativeComponents.test.ts`
+  enforces this. `form`, `label`, `fieldset`, and `legend` stay native because
+  they are semantic containers with no lx_client equivalent.
 - `pnpm lint` (ESLint, `--max-warnings=0`) and `pnpm test` must stay green.
 - Keep the component render test and a Storybook story for the shell.
 

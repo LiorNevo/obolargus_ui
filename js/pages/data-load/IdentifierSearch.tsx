@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "lx_client/js/components/Button";
 import { Input } from "lx_client/js/components/Input";
+import { Select } from "lx_client/js/components/Select";
 import type {
   CandidateIdentifier,
   DataLoadDraft,
@@ -471,54 +472,51 @@ export function IdentifierSearch({
         </div>
 
         <div className="obolargus_search_filters">
-          <div className="obolargus_form_field">
-            <label htmlFor="identifier-filter-source">Source</label>
-            <select
-              id="identifier-filter-source"
-              value={filters.source ?? ""}
-              onChange={(event) => setFilter("source", event.target.value)}
-              disabled={!submitted}
-            >
-              <option value="">All sources</option>
-              {sourceOptions.map((source) => (
-                <option key={source.source_id} value={source.source_id}>
-                  {source.display_name}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="obolargus_form_field">
-            <label htmlFor="identifier-filter-asset-type">Asset type</label>
-            <select
-              id="identifier-filter-asset-type"
-              value={filters.asset_type ?? ""}
-              onChange={(event) => setFilter("asset_type", event.target.value)}
-              disabled={!submitted || assetTypes.length === 0}
-            >
-              <option value="">All asset types</option>
-              {assetTypes.map((assetType) => (
-                <option key={assetType} value={assetType}>
-                  {assetType}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="obolargus_form_field">
-            <label htmlFor="identifier-filter-exchange">Exchange</label>
-            <select
-              id="identifier-filter-exchange"
-              value={filters.exchange ?? ""}
-              onChange={(event) => setFilter("exchange", event.target.value)}
-              disabled={!submitted || exchanges.length === 0}
-            >
-              <option value="">All exchanges</option>
-              {exchanges.map((exchange) => (
-                <option key={exchange} value={exchange}>
-                  {exchange}
-                </option>
-              ))}
-            </select>
-          </div>
+          <Select
+            id="identifier-filter-source"
+            className="obolargus_form_field"
+            label="Source"
+            value={filters.source ?? ""}
+            onChange={(value) => setFilter("source", value)}
+            disabled={!submitted}
+            options={[
+              { value: "", label: "All sources" },
+              ...sourceOptions.map((source) => ({
+                value: source.source_id,
+                label: source.display_name,
+              })),
+            ]}
+          />
+          <Select
+            id="identifier-filter-asset-type"
+            className="obolargus_form_field"
+            label="Asset type"
+            value={filters.asset_type ?? ""}
+            onChange={(value) => setFilter("asset_type", value)}
+            disabled={!submitted || assetTypes.length === 0}
+            options={[
+              { value: "", label: "All asset types" },
+              ...assetTypes.map((assetType) => ({
+                value: assetType,
+                label: assetType,
+              })),
+            ]}
+          />
+          <Select
+            id="identifier-filter-exchange"
+            className="obolargus_form_field"
+            label="Exchange"
+            value={filters.exchange ?? ""}
+            onChange={(value) => setFilter("exchange", value)}
+            disabled={!submitted || exchanges.length === 0}
+            options={[
+              { value: "", label: "All exchanges" },
+              ...exchanges.map((exchange) => ({
+                value: exchange,
+                label: exchange,
+              })),
+            ]}
+          />
         </div>
 
         <div className="obolargus_form_actions">

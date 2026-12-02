@@ -1,3 +1,4 @@
+import { Button } from "lx_client/js/components/Button";
 import { useOfflineStore } from "./offlineStore";
 import { getActiveCoordinator } from "./updateCoordinator";
 
@@ -32,22 +33,31 @@ export function UpdateNotice() {
       ) : update.state === "pending" ? (
         <>
           <span>A new version is ready. Save your work, then reload.</span>
-          <button
+          <Button
+            variant="secondary"
             type="button"
             onClick={() => coordinator?.confirmSafePoint()}
           >
             Reload now
-          </button>
+          </Button>
         </>
       ) : (
         <>
           <span>A new version is ready.</span>
-          <button type="button" onClick={() => coordinator?.acceptUpdate()}>
+          <Button
+            variant="secondary"
+            type="button"
+            onClick={() => coordinator?.acceptUpdate()}
+          >
             Reload to update
-          </button>
-          <button type="button" onClick={() => coordinator?.deferUpdate()}>
+          </Button>
+          <Button
+            variant="ghost"
+            type="button"
+            onClick={() => coordinator?.deferUpdate()}
+          >
             Later
-          </button>
+          </Button>
         </>
       )}
     </div>

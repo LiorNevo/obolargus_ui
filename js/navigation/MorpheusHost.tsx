@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   MorpheusChatProvider,
-  MorpheusLauncher,
+  MorpheusHeaderButton,
   MorpheusPanel,
   type MorpheusChatConfig,
   type MorpheusStreamEvent,
@@ -84,20 +84,27 @@ export function MorpheusHost({ children }: { children: ReactNode }) {
   );
 }
 
+/** Shared visibility rule for the Morpheus panel action. */
+function morpheusHidden(pathname: string): boolean {
+  return (
+    pathname.startsWith("/morpheus") ||
+    /^\/automation\/flows\/[^/]+\/?$/.test(pathname)
+  );
+}
+
+/** Header action for the docked panel; hidden on the full-page chat/editor. */
+export function MorpheusHeaderAction() {
+  const location = useLocation();
+  if (morpheusHidden(location.pathname)) return null;
+  return <MorpheusHeaderButton />;
+}
+
 /**
- * Floating launcher and panel. Hidden on the full-page chat route and inside
- * the full-height flow editor, where the launcher would cover the inspector.
+ * Docked panel. The header action opens it; the avatar never floats over page
+ * content. Hidden on the full-page chat route and the flow editor.
  */
 export function MorpheusHostChat() {
   const location = useLocation();
-  const editingFlow = /^\/automation\/flows\/[^/]+\/?$/.test(
-    location.pathname,
-  );
-  if (location.pathname.startsWith("/morpheus") || editingFlow) return null;
-  return (
-    <>
-      <MorpheusLauncher />
-      <MorpheusPanel />
-    </>
-  );
+  if (morpheusHidden(location.pathname)) return null;
+  return <MorpheusPanel />;
 }

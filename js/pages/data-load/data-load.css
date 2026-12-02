@@ -331,15 +331,6 @@
   flex: 1 1 12rem;
 }
 
-.obolargus_search_filters select {
-  min-width: 0;
-  padding: var(--space-1) var(--space-2);
-  border: var(--border-width) solid var(--border);
-  background: var(--bg);
-  color: var(--fg);
-  font: inherit;
-}
-
 .obolargus_search_live {
   color: var(--accent-muted);
 }
@@ -372,8 +363,9 @@
 }
 
 .obolargus_search_result_scroll:focus-visible {
-  outline: var(--border-width) solid var(--accent);
-  outline-offset: var(--space-1);
+  outline: var(--focus-ring-thickness) var(--focus-ring-style)
+    var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .obolargus_data_load_page .obolargus_search_result_list {
@@ -403,7 +395,7 @@
   min-width: 0;
 }
 
-.obolargus_search_result_toggle {
+button.obolargus_search_result_toggle.lx_client_button {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -418,13 +410,8 @@
   cursor: var(--cursor-pointer);
 }
 
-.obolargus_search_result_toggle:hover {
+button.obolargus_search_result_toggle.lx_client_button:hover {
   text-decoration: underline;
-}
-
-.obolargus_search_result_toggle:focus-visible {
-  outline: var(--border-width) solid var(--accent);
-  outline-offset: var(--space-1);
 }
 
 .obolargus_search_result_title {
@@ -440,7 +427,7 @@
   flex-wrap: wrap;
   gap: var(--space-1);
   color: color-mix(in srgb, var(--fg) 70%, transparent);
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-small);
 }
 
 .obolargus_search_result_meta > span + span::before {
@@ -450,7 +437,7 @@
 
 .obolargus_search_result_toggle_text {
   color: var(--accent);
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-small);
   font-weight: 600;
 }
 
@@ -484,7 +471,7 @@
   flex: 0 0 auto;
   padding: var(--space-1) var(--space-2);
   border: var(--border-width) solid var(--border);
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-small);
   font-weight: 600;
 }
 

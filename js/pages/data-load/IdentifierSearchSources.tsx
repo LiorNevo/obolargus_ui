@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Button } from "lx_client/js/components/Button";
 import type { IdentifierSearchResponse } from "../../types/dataLoad";
 
@@ -55,6 +55,7 @@ export function IdentifierSearchSources({
   retryDisabled,
   onRetry,
 }: IdentifierSearchSourcesProps): React.ReactElement | null {
+  const [sourcesOpen, setSourcesOpen] = useState(false);
   if (cancelled) return null;
   const failed = failedSourceNames(data);
   const limited = rateLimitNotice(data);
@@ -94,19 +95,28 @@ export function IdentifierSearchSources({
       )}
 
       {data.sources.length > 0 && (
-        <details className="obolargus_search_sources">
-          <summary>Source status</summary>
-          <ul>
-            {data.sources.map((source) => (
-              <li key={source.source_id}>
-                <strong>{source.display_name}</strong>:{" "}
-                {source.status.replace(/_/g, " ")}
-                {source.hit_count > 0 ? ` (${source.hit_count} hit(s))` : ""}
-                {source.message ? ` — ${source.message}` : ""}
-              </li>
-            ))}
-          </ul>
-        </details>
+        <div className="obolargus_search_sources">
+          <Button
+            variant="ghost"
+            type="button"
+            aria-expanded={sourcesOpen}
+            onClick={() => setSourcesOpen((open) => !open)}
+          >
+            Source status
+          </Button>
+          <ul hidden={!sourcesOpen}>
+              {data.sources.map((source) => (
+                <li key={source.source_id}>
+                  <strong>{source.display_name}</strong>:{" "}
+                  {source.status.replace(/_/g, " ")}
+                  {source.hit_count > 0
+                    ? ` (${source.hit_count} hit(s))`
+                    : ""}
+                  {source.message ? ` — ${source.message}` : ""}
+                </li>
+              ))}
+            </ul>
+        </div>
       )}
     </>
   );

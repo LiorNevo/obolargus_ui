@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import yaml from "js-yaml";
 import CodeEditor from "lx_client/js/components/CodeEditor";
+import { Button } from "lx_client/js/components/Button";
 import RulesView from "lx_client/js/components/RulesView";
 import InputDataView from "lx_client/js/components/InputDataView";
 import type { EngineWorker } from "lx_client/js/wasm/types";
@@ -248,7 +249,8 @@ function DocsExamplePanel({ snippet, engine }: DocsExamplePanelProps) {
           )}
         </div>
         <div className="docs_example_panel_toolbar">
-          <button
+          <Button
+            variant="secondary"
             type="button"
             className="docs_example_panel_run"
             onClick={() => void runExample()}
@@ -257,8 +259,9 @@ function DocsExamplePanel({ snippet, engine }: DocsExamplePanelProps) {
             title={runDisabledTitle}
           >
             {isRunning ? "Running…" : "Run"}
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="secondary"
             type="button"
             className="docs_example_panel_reset"
             onClick={handleReset}
@@ -266,7 +269,7 @@ function DocsExamplePanel({ snippet, engine }: DocsExamplePanelProps) {
             aria-label="Reset to original example"
           >
             Reset
-          </button>
+          </Button>
         </div>
         {isRunning && (
           <div className="docs_example_panel_running" aria-live="polite">
@@ -281,7 +284,8 @@ function DocsExamplePanel({ snippet, engine }: DocsExamplePanelProps) {
   return (
     <div className="docs_example_panel">
       <div className="docs_example_panel_toolbar">
-        <button
+        <Button
+          variant="secondary"
           type="button"
           className="docs_example_panel_run"
           onClick={() => void runExample()}
@@ -290,16 +294,17 @@ function DocsExamplePanel({ snippet, engine }: DocsExamplePanelProps) {
           title={runDisabledTitle}
         >
           {isRunning ? "Running…" : "Run"}
-        </button>
+        </Button>
         {mode === "results" && engine && (
-          <button
+          <Button
+            variant="secondary"
             type="button"
             className="docs_example_panel_edit"
             onClick={enterEditMode}
             aria-label="Edit example"
           >
             Edit
-          </button>
+          </Button>
         )}
       </div>
       {isRunning && (

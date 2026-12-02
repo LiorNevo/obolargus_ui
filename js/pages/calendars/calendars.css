@@ -23,7 +23,7 @@
 .obolargus_calendars_note {
   margin: 0;
   max-width: 70ch;
-  color: var(--obolargus-muted, var(--muted-foreground));
+  color: var(--fg-muted);
 }
 
 .obolargus_calendars_notice,
@@ -31,11 +31,11 @@
   margin: 0;
   padding: 8px 12px;
   border-radius: var(--border-radius, 0);
-  background: color-mix(in srgb, var(--obolargus-accent, var(--primary)) 10%, transparent);
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 .obolargus_calendars_error {
-  background: color-mix(in srgb, var(--obolargus-danger, #c0392b) 12%, transparent);
+  background: color-mix(in srgb, var(--error) 12%, transparent);
 }
 
 .obolargus_calendars_layout {
@@ -65,7 +65,7 @@
 .obolargus_calendars_table th,
 .obolargus_calendars_table td {
   padding: 6px 8px;
-  border-bottom: 1px solid var(--obolargus-border, var(--border));
+  border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
 }
@@ -74,18 +74,18 @@
   display: block;
   font-weight: 400;
   font-size: 12px;
-  color: var(--obolargus-muted, var(--muted-foreground));
+  color: var(--fg-muted);
 }
 
 .obolargus_calendars_table tr[data-active="true"] {
-  background: color-mix(in srgb, var(--obolargus-accent, var(--primary)) 8%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
-.obolargus_calendars_link {
+button.obolargus_calendars_link.lx_client_button {
   border: 0;
   background: none;
   padding: 0;
-  color: var(--obolargus-accent, var(--primary));
+  color: var(--accent);
   font: inherit;
   font-weight: 600;
   cursor: var(--cursor-pointer, pointer);
@@ -96,7 +96,7 @@
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  border: 1px solid var(--obolargus-border, var(--border));
+  border: 1px solid var(--border);
   border-radius: var(--border-radius, 0);
 }
 

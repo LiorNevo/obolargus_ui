@@ -102,23 +102,6 @@
   min-width: 0;
 }
 
-.obolargus_semantic_filters label {
-  font-size: var(--font-size-small);
-  font-weight: 500;
-  color: var(--accent-muted);
-}
-
-.obolargus_semantic_filters select {
-  width: 100%;
-  min-height: var(--control-height);
-  padding: 0 var(--space-2);
-  border: var(--border-width) solid var(--border);
-  border-radius: var(--border-radius);
-  background: var(--bg);
-  color: var(--fg);
-  font: inherit;
-}
-
 .obolargus_semantic_inventory {
   display: flex;
   flex-direction: column;
@@ -149,7 +132,7 @@
 .obolargus_semantic_inventory a,
 .obolargus_semantic_detail a,
 .obolargus_semantic_system a {
-  color: var(--link, var(--accent));
+  color: var(--accent);
 }
 
 .obolargus_semantic_inventory a[aria-current="true"] {
@@ -318,7 +301,7 @@
 }
 
 .obolargus_semantic_detail h2:focus-visible {
-  outline: var(--focus-width, 2px) solid var(--focus, var(--accent));
+  outline: var(--focus-ring-thickness) var(--focus-ring-style) var(--focus-ring-color);
   outline-offset: 2px;
 }
 
@@ -350,7 +333,7 @@
 }
 
 .obolargus_semantic_tabs [role="tab"]:focus-visible {
-  outline: var(--focus-width, 2px) solid var(--focus, var(--accent));
+  outline: var(--focus-ring-thickness) var(--focus-ring-style) var(--focus-ring-color);
   outline-offset: 2px;
 }
 

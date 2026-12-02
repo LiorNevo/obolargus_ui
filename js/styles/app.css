@@ -33,8 +33,8 @@ body,
   padding: 6px 12px;
   border-radius: var(--border-radius, 0);
   border: 1px solid var(--border, #2c3a52);
-  background: var(--surface, #16233a);
-  color: var(--fg, #e6edf7);
+  background: var(--panel);
+  color: var(--fg);
   font-size: 12px;
 }
 
@@ -54,8 +54,8 @@ body,
   padding: 8px 12px;
   border-radius: var(--border-radius, 0);
   border: 1px solid var(--border, #2c3a52);
-  background: var(--surface, #16233a);
-  color: var(--fg, #e6edf7);
+  background: var(--panel);
+  color: var(--fg);
   font-size: 12px;
 }
 
@@ -73,7 +73,7 @@ body,
 }
 
 .obolargus_read_status_unavailable {
-  color: var(--danger, #e56b6b);
+  color: var(--error);
 }
 
 .obolargus_read_status button {
@@ -376,58 +376,38 @@ body,
   z-index: 100;
   padding: 6px 12px;
   border-bottom: 1px solid var(--warning, #d59b2a);
-  background: color-mix(in srgb, var(--warning, #d59b2a) 22%, var(--surface, #16233a));
+  background: color-mix(in srgb, var(--warning, #d59b2a) 22%, var(--panel));
   color: var(--fg, #e6edf7);
   font-size: 12px;
   font-weight: 600;
   text-align: center;
 }
 
-.obolargus_user_menu_trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 240px;
-}
-
-.obolargus_user_avatar {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--accent, #4c8dff);
-  color: var(--on-accent, #ffffff);
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.obolargus_user_email {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12px;
-}
-
-.obolargus_user_menu {
+.obolargus_user_settings {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  min-width: 220px;
-  padding: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
 }
 
-.obolargus_user_menu_identity {
+.obolargus_user_settings_title {
   margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  color: var(--fg);
+}
+
+.obolargus_user_settings_identity {
+  margin: 0;
+  overflow-wrap: anywhere;
   font-size: 12px;
-  color: var(--fg-muted, #9aa8bd);
+  color: var(--fg-muted);
 }
 
-.obolargus_user_menu_error {
+.obolargus_user_settings_error {
   margin: 0;
-  color: var(--danger, #e56b6b);
+  color: var(--error);
   font-size: 12px;
 }

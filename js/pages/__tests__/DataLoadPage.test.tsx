@@ -721,13 +721,15 @@ describe("DataLoadPage continuations", () => {
 
   it("resets after confirmation", async () => {
     const user = userEvent.setup();
-    const confirm = jest.spyOn(window, "confirm").mockReturnValue(true);
     useDataLoadStore.getState().setDraft({ identifierText: "TICKER:XNAS:AAPL" });
     renderPage();
     await user.click(screen.getByRole("button", { name: "Reset draft and report" }));
-    expect(confirm).toHaveBeenCalled();
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Reset",
+      }),
+    );
     expect(useDataLoadStore.getState().draft.identifierText).toBe("");
-    confirm.mockRestore();
   });
 
   it("reports a history detail failure", async () => {

@@ -2,6 +2,7 @@ import { useDeferredValue, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "lx_client/js/components/Button";
 import { Input } from "lx_client/js/components/Input";
+import { Select } from "lx_client/js/components/Select";
 import { LastUpdatedLabel } from "../../offline/LastUpdatedLabel";
 import { queryKeys } from "../../query/keys";
 import type {
@@ -147,70 +148,68 @@ export function SemanticLayerExplorer({
           </form>
 
           <div className="obolargus_semantic_filters">
-            <div className="obolargus_form_field">
-              <label htmlFor="semantic-layer-kind">Definition kind</label>
-              <select
-                id="semantic-layer-kind"
-                value={viewState.kind}
-                onChange={(event) =>
+            <Select
+              id="semantic-layer-kind"
+              className="obolargus_form_field"
+              label="Definition kind"
+              value={viewState.kind}
+              onChange={(value) =>
+                onNavigate(
+                  { kind: value as KindFilter },
+                  { replace: true },
+                )
+              }
+              options={[
+                { value: "all", label: "All definitions" },
+                { value: "entity", label: "Domain entities" },
+                { value: "fact_type", label: "Fact types" },
+                { value: "value_shape", label: "Fact value shapes" },
+                { value: "other", label: "Other definitions" },
+              ]}
+            />
+
+            {dictionary.facets.subjects.length > 0 ? (
+              <Select
+                id="semantic-layer-subject"
+              className="obolargus_form_field"
+                label="Subject"
+                value={viewState.subject ?? ""}
+                onChange={(value) =>
                   onNavigate(
-                    { kind: event.target.value as KindFilter },
+                    { subject: value || null },
                     { replace: true },
                   )
                 }
-              >
-                <option value="all">All definitions</option>
-                <option value="entity">Domain entities</option>
-                <option value="fact_type">Fact types</option>
-                <option value="value_shape">Fact value shapes</option>
-                <option value="other">Other definitions</option>
-              </select>
-            </div>
-
-            {dictionary.facets.subjects.length > 0 ? (
-              <div className="obolargus_form_field">
-                <label htmlFor="semantic-layer-subject">Subject</label>
-                <select
-                  id="semantic-layer-subject"
-                  value={viewState.subject ?? ""}
-                  onChange={(event) =>
-                    onNavigate(
-                      { subject: event.target.value || null },
-                      { replace: true },
-                    )
-                  }
-                >
-                  <option value="">All subjects</option>
-                  {dictionary.facets.subjects.map((subject) => (
-                    <option key={subject} value={subject}>
-                      {subject}
-                    </option>
-                  ))}
-                </select>
-              </div>
+                options={[
+                  { value: "", label: "All subjects" },
+                  ...dictionary.facets.subjects.map((subject) => ({
+                    value: subject,
+                    label: subject,
+                  })),
+                ]}
+              />
             ) : null}
 
             {dictionary.facets.aggregates.length > 0 ? (
-              <div className="obolargus_form_field">
-                <label htmlFor="semantic-layer-aggregate">Aggregate</label>
-                <select
-                  id="semantic-layer-aggregate"
-                  value={viewState.aggregate ?? ""}
-                  onChange={(event) =>
-                    onNavigate(
-                      { aggregate: event.target.value || null },
-                      { replace: true },
-                    )
-                  }
-                >
-                  <option value="">All aggregates</option>
-                  {dictionary.facets.aggregates.map((aggregate) => (
-                    <option key={aggregate} value={aggregate}>
-                      {aggregate}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <Select
+                id="semantic-layer-aggregate"
+              className="obolargus_form_field"
+                label="Aggregate"
+                value={viewState.aggregate ?? ""}
+                onChange={(value) =>
+                  onNavigate(
+                    { aggregate: value || null },
+                    { replace: true },
+                  )
+                }
+                options={[
+                  { value: "", label: "All aggregates" },
+                  ...dictionary.facets.aggregates.map((aggregate) => ({
+                    value: aggregate,
+                    label: aggregate,
+                  })),
+                ]}
+              />
             ) : null}
           </div>
 

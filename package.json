@@ -14,7 +14,10 @@
     "serve:prod": "serve -s . -l 8081 -c serve.json",
     "verify:pwa": "node scripts/verify-pwa-build.mjs",
     "subset:icons": "node scripts/subset-icons.mjs",
-    "storybook": "storybook dev -p 6006"
+    "storybook": "storybook dev -p 6006",
+    "verify:theme-registry": "node ../lx_client/scripts/generate-theme-registry.cjs --check",
+    "prebuild": "pnpm verify:theme-registry",
+    "pretest": "pnpm verify:theme-registry"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

@@ -3,6 +3,7 @@ import { Checkbox } from "lx_client/js/components/Checkbox";
 import { Button } from "lx_client/js/components/Button";
 import { DatePicker } from "lx_client/js/components/DatePicker/DatePicker";
 import { Input } from "lx_client/js/components/Input";
+import { Radio } from "lx_client/js/components/Radio";
 import MultiSelect from "lx_client/js/components/MultiSelect/MultiSelect";
 import type { SelectOption } from "lx_client/js/components/MultiSelect/types";
 import { Skeleton } from "lx_client/js/components/Skeleton";
@@ -149,24 +150,20 @@ export function LoadForm({
 
       <fieldset className="obolargus_form_modes">
         <legend>Mode</legend>
-        <label>
-          <input
-            type="radio"
-            name="data-load-mode"
-            checked={draft.mode === "single"}
-            onChange={() => onChange({ mode: "single" })}
-          />
-          Single date
-        </label>
-        <label>
-          <input
-            type="radio"
-            name="data-load-mode"
-            checked={draft.mode === "range"}
-            onChange={() => onChange({ mode: "range" })}
-          />
-          Date range
-        </label>
+        <Radio
+          id="data-load-mode-single"
+          name="data-load-mode"
+          label="Single date"
+          checked={draft.mode === "single"}
+          onChange={() => onChange({ mode: "single" })}
+        />
+        <Radio
+          id="data-load-mode-range"
+          name="data-load-mode"
+          label="Date range"
+          checked={draft.mode === "range"}
+          onChange={() => onChange({ mode: "range" })}
+        />
       </fieldset>
 
       {draft.mode === "single" ? (

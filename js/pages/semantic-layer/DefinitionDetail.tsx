@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
+import { Button } from "lx_client/js/components/Button";
 import type {
   DefinitionKind,
   DictionaryDefinition,
@@ -342,7 +343,8 @@ export function DefinitionDetail({
         role="tablist"
         aria-label={`${definition.name} view`}
       >
-        <button
+        <Button
+          variant="ghost"
           type="button"
           role="tab"
           id={detailsTabId}
@@ -358,8 +360,9 @@ export function DefinitionDetail({
           }}
         >
           Details
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="ghost"
           type="button"
           role="tab"
           id={rawTabId}
@@ -375,7 +378,7 @@ export function DefinitionDetail({
           }}
         >
           Raw
-        </button>
+        </Button>
       </div>
 
       <div

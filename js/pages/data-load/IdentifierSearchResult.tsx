@@ -1,6 +1,7 @@
-import React from "react";
+import React, { useState } from "react";
 import { Button } from "lx_client/js/components/Button";
 import { Checkbox } from "lx_client/js/components/Checkbox";
+import { Select } from "lx_client/js/components/Select";
 import type {
   CandidateIdentifier,
   SearchCandidate,
@@ -81,6 +82,7 @@ export function IdentifierSearchResult({
   createMissingAssets,
   onToggleCreateMissing,
 }: IdentifierSearchResultProps): React.ReactElement {
+  const [conflictsOpen, setConflictsOpen] = useState(false);
   const venue = candidateVenue(candidate);
   const assetType = candidateAssetType(candidate);
   const badge = candidateBadge(candidate, inBatch);
@@ -102,7 +104,8 @@ export function IdentifierSearchResult({
           checked={selected}
           onChange={onToggleSelected}
         />
-        <button
+        <Button
+          variant="ghost"
           type="button"
           className="obolargus_search_result_toggle"
           aria-expanded={expanded}
@@ -121,7 +124,7 @@ export function IdentifierSearchResult({
           <span className="obolargus_search_result_toggle_text" aria-hidden="true">
             {expanded ? "Hide details" : "Details"}
           </span>
-        </button>
+        </Button>
         <Badge badge={badge} />
       </div>
 
@@ -161,34 +164,25 @@ export function IdentifierSearchResult({
             )}
 
           {candidate.identifiers.length > 1 && (
-            <div className="obolargus_form_field">
-              <label htmlFor={`identifier-choice-${key}`}>
-                Identifier to add for {candidate.symbol} on {venue}
-              </label>
-              <select
-                id={`identifier-choice-${key}`}
-                value={`${selectedIdentifier.scheme}\u0000${selectedIdentifier.value}`}
-                onChange={(event) => {
-                  const chosen = candidate.identifiers.find(
-                    (identifier) =>
-                      `${identifier.scheme}\u0000${identifier.value}` ===
-                      event.target.value,
-                  );
-                  if (chosen) onChooseIdentifier(chosen);
-                }}
-              >
-                {candidate.identifiers.map((identifier) => (
-                  <option
-                    key={`${identifier.scheme}\u0000${identifier.value}`}
-                    value={`${identifier.scheme}\u0000${identifier.value}`}
-                    disabled={!identifier.addable}
-                  >
-                    {identifier.label} — {identifier.scheme}:{identifier.value}
-                    {identifier.addable ? "" : " (not addable)"}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <Select
+              id={`identifier-choice-${key}`}
+              label={`Identifier to add for ${candidate.symbol} on ${venue}`}
+              value={`${selectedIdentifier.scheme}\u0000${selectedIdentifier.value}`}
+              onChange={(value) => {
+                const chosen = candidate.identifiers.find(
+                  (identifier) =>
+                    `${identifier.scheme}\u0000${identifier.value}` === value,
+                );
+                if (chosen) onChooseIdentifier(chosen);
+              }}
+              options={candidate.identifiers.map((identifier) => ({
+                value: `${identifier.scheme}\u0000${identifier.value}`,
+                label: `${identifier.label} — ${identifier.scheme}:${identifier.value}${
+                  identifier.addable ? "" : " (not addable)"
+                }`,
+                disabled: !identifier.addable,
+              }))}
+            />
           )}
 
           {candidate.known === null && candidate.addable && (
@@ -223,24 +217,31 @@ export function IdentifierSearchResult({
           )}
 
           {candidate.conflicts.length > 0 && (
-            <details className="obolargus_search_conflicts">
-              <summary>Sources disagree — review before adding</summary>
-              <ul>
-                {candidate.conflicts.map((conflict) => (
-                  <li key={conflict.field}>
-                    <strong>{conflict.field.replace(/_/g, " ")}</strong>
-                    <ul>
-                      {conflict.values.map((value) => (
-                        <li key={value.value}>
-                          <span>{value.value}</span> — reported by{" "}
-                          {value.sources.join(", ")}
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-            </details>
+            <div className="obolargus_search_conflicts">
+              <Button
+                variant="ghost"
+                type="button"
+                aria-expanded={conflictsOpen}
+                onClick={() => setConflictsOpen((open) => !open)}
+              >
+                Sources disagree — review before adding
+              </Button>
+              <ul hidden={!conflictsOpen}>
+                  {candidate.conflicts.map((conflict) => (
+                    <li key={conflict.field}>
+                      <strong>{conflict.field.replace(/_/g, " ")}</strong>
+                      <ul>
+                        {conflict.values.map((value) => (
+                          <li key={value.value}>
+                            <span>{value.value}</span> — reported by{" "}
+                            {value.sources.join(", ")}
+                          </li>
+                        ))}
+                      </ul>
+                    </li>
+                  ))}
+                </ul>
+            </div>
           )}
 
           <div className="obolargus_form_actions">

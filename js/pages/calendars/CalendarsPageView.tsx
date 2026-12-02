@@ -1,6 +1,10 @@
 import { useMemo, useState } from "react";
 import { CodeInput } from "lx_client/js/components/CodeInput";
 import { Button } from "lx_client/js/components/Button";
+import { ConfirmDialog } from "lx_client/js/components/ConfirmDialog";
+import { Input } from "lx_client/js/components/Input";
+import { Table } from "lx_client/js/components/Table";
+import type { TableColumnDef } from "lx_client/js/components/Table";
 import { AUTH_ENABLED } from "../../auth/config";
 import { useAuthStore } from "../../auth/store";
 import {
@@ -15,7 +19,7 @@ import {
   useRetireCalendarMutation,
 } from "../../query/mutations";
 import { fetchCalendarExport } from "../../api/calendar";
-import type { CalendarDocument } from "../../types/calendar";
+import type { CalendarDocument, CalendarSummary } from "../../types/calendar";
 import "./calendars.css";
 
 function download(document: CalendarDocument): void {
@@ -48,6 +52,7 @@ export function CalendarsPageView() {
   const [expectedVersion, setExpectedVersion] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [retireConfirmOpen, setRetireConfirmOpen] = useState(false);
   const [assignment, setAssignment] = useState({
     assetId: "",
     mic: "",
@@ -58,6 +63,70 @@ export function CalendarsPageView() {
     () => list.data?.calendars.find((entry) => entry.mic === selected) ?? null,
     [list.data, selected],
   );
+  const columns = useMemo<TableColumnDef<CalendarSummary>[]>(
+    () => [
+      {
+        id: "mic",
+        accessorKey: "mic",
+        header: "Venue",
+        cell: ({ row }) => (
+          <span className="obolargus_calendars_venue">
+            <Button
+              variant="ghost"
+              type="button"
+              className="obolargus_calendars_link"
+              onClick={() => setSelected(row.original.mic)}
+            >
+              {row.original.mic}
+            </Button>
+            <span>{row.original.name}</span>
+          </span>
+        ),
+      },
+      {
+        id: "coverage",
+        header: "Coverage",
+        cell: ({ row }) =>
+          `${row.original.coverage_from} to ${row.original.coverage_to}`,
+      },
+      { id: "version", accessorKey: "version", header: "Version" },
+      {
+        id: "assigned",
+        accessorKey: "assigned_asset_count",
+        header: "Assigned",
+      },
+      {
+        id: "resolved",
+        accessorKey: "resolved_asset_count",
+        header: "Resolved",
+      },
+      {
+        id: "state",
+        header: "State",
+        cell: ({ row }) => (row.original.active ? "Active" : "Retired"),
+      },
+    ],
+    [],
+  );
+
+  function retireCalendar(confirm: boolean): void {
+    if (!selected) return;
+    report(() => {
+      retireMutation.mutate(
+        { mic: selected, confirm },
+        {
+          onSuccess: () => {
+            setNotice(`${selected} retired.`);
+            setError(null);
+          },
+          onError: (caught) =>
+            setError(
+              caught instanceof Error ? caught.message : "The retirement failed.",
+            ),
+        },
+      );
+    });
+  }
 
   function report(action: () => void): void {
     setError(null);
@@ -100,47 +169,14 @@ export function CalendarsPageView() {
       {list.isError && <p role="alert">Calendars could not be loaded.</p>}
       {list.data && (
         <div className="obolargus_calendars_layout">
-          <table className="obolargus_calendars_table">
-            <caption className="obolargus_calendars_caption">
-              Calendars
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Venue</th>
-                <th scope="col">Coverage</th>
-                <th scope="col">Version</th>
-                <th scope="col">Assigned</th>
-                <th scope="col">Resolved</th>
-                <th scope="col">State</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.data.calendars.map((calendar) => (
-                <tr
-                  key={calendar.mic}
-                  data-active={calendar.mic === selected}
-                >
-                  <th scope="row">
-                    <button
-                      type="button"
-                      className="obolargus_calendars_link"
-                      onClick={() => setSelected(calendar.mic)}
-                    >
-                      {calendar.mic}
-                    </button>
-                    <span>{calendar.name}</span>
-                  </th>
-                  <td>
-                    {calendar.coverage_from} to {calendar.coverage_to}
-                  </td>
-                  <td>{calendar.version}</td>
-                  <td>{calendar.assigned_asset_count}</td>
-                  <td>{calendar.resolved_asset_count}</td>
-                  <td>{calendar.active ? "Active" : "Retired"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Table
+            tableKey="exchange-calendars"
+            columns={columns}
+            data={list.data.calendars}
+            enableSorting
+            enablePagination={false}
+            enableFiltering={false}
+          />
 
           <section className="obolargus_calendars_detail" aria-live="polite">
             {!selected && <p>Select a calendar to inspect or change it.</p>}
@@ -187,32 +223,13 @@ export function CalendarsPageView() {
                     </Button>
                     <Button
                       variant="secondary"
-                      onClick={() =>
-                        report(() => {
-                          retireMutation.mutate(
-                            {
-                              mic: selected,
-                              confirm:
-                                selectedSummary?.resolved_asset_count === 0 ||
-                                window.confirm(
-                                  "Confirm that affected instruments fall back to the weekday estimate.",
-                                ),
-                            },
-                            {
-                              onSuccess: () => {
-                                setNotice(`${selected} retired.`);
-                                setError(null);
-                              },
-                              onError: (caught) =>
-                                setError(
-                                  caught instanceof Error
-                                    ? caught.message
-                                    : "The retirement failed.",
-                                ),
-                            },
-                          );
-                        })
-                      }
+                      onClick={() => {
+                        if (selectedSummary?.resolved_asset_count === 0) {
+                          retireCalendar(true);
+                        } else {
+                          setRetireConfirmOpen(true);
+                        }
+                      }}
                     >
                       Retire
                     </Button>
@@ -229,15 +246,14 @@ export function CalendarsPageView() {
                   disabled={!canWrite}
                   placeholder='{"mic":"XNAS", …}'
                 />
-                <label>
-                  Expected version
-                  <input
-                    inputMode="numeric"
-                    value={expectedVersion}
-                    onChange={(event) => setExpectedVersion(event.target.value)}
-                    disabled={!canWrite}
-                  />
-                </label>
+                <Input
+                  id="calendar-expected-version"
+                  label="Expected version"
+                  type="number"
+                  value={expectedVersion}
+                  onChange={setExpectedVersion}
+                  disabled={!canWrite}
+                />
                 <Button
                   variant="primary"
                   disabled={!canWrite || document.trim() === ""}
@@ -348,59 +364,55 @@ export function CalendarsPageView() {
                       });
                     }}
                   >
-                    <label>
-                      Instrument id
-                      <input
-                        required
-                        value={assignment.assetId}
-                        onChange={(event) =>
-                          setAssignment((current) => ({
-                            ...current,
-                            assetId: event.target.value,
-                          }))
-                        }
-                      />
-                    </label>
-                    <label>
-                      Venue code
-                      <input
-                        value={assignment.mic}
-                        placeholder={selected}
-                        onChange={(event) =>
-                          setAssignment((current) => ({
-                            ...current,
-                            mic: event.target.value,
-                          }))
-                        }
-                      />
-                    </label>
-                    <label>
-                      From
-                      <input
-                        required
-                        type="date"
-                        value={assignment.from}
-                        onChange={(event) =>
-                          setAssignment((current) => ({
-                            ...current,
-                            from: event.target.value,
-                          }))
-                        }
-                      />
-                    </label>
-                    <label>
-                      To (exclusive)
-                      <input
-                        type="date"
-                        value={assignment.to}
-                        onChange={(event) =>
-                          setAssignment((current) => ({
-                            ...current,
-                            to: event.target.value,
-                          }))
-                        }
-                      />
-                    </label>
+                    <Input
+                      id="calendar-assignment-asset"
+                      label="Instrument id"
+                      value={assignment.assetId}
+                      onChange={(value) =>
+                        setAssignment((current) => ({
+                          ...current,
+                          assetId: value,
+                        }))
+                      }
+                      required
+                    />
+                    <Input
+                      id="calendar-assignment-mic"
+                      label="Venue code"
+                      value={assignment.mic}
+                      placeholder={selected ?? undefined}
+                      onChange={(value) =>
+                        setAssignment((current) => ({
+                          ...current,
+                          mic: value,
+                        }))
+                      }
+                    />
+                    <Input
+                      id="calendar-assignment-from"
+                      label="From"
+                      type="date"
+                      value={assignment.from}
+                      onChange={(value) =>
+                        setAssignment((current) => ({
+                          ...current,
+                          from: value,
+                        }))
+                      }
+                      required
+                    />
+                    <Input
+                      id="calendar-assignment-to"
+                      label="To (exclusive)"
+                      type="date"
+                      value={assignment.to}
+                      onChange={(value) =>
+                        setAssignment((current) => ({
+                          ...current,
+                          to: value,
+                        }))
+                      }
+                    />
                     <Button variant="secondary" type="submit">
                       Assign
                     </Button>
@@ -411,6 +423,19 @@ export function CalendarsPageView() {
           </section>
         </div>
       )}
+      <ConfirmDialog
+        open={retireConfirmOpen}
+        title="Retire calendar?"
+        message="Affected instruments will fall back to the weekday estimate. This cannot be undone."
+        confirmLabel="Retire calendar"
+        tone="danger"
+        busy={retireMutation.isPending}
+        onCancel={() => setRetireConfirmOpen(false)}
+        onConfirm={() => {
+          setRetireConfirmOpen(false);
+          retireCalendar(true);
+        }}
+      />
     </main>
   );
 }

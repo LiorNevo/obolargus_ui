@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { axe } from "jest-axe";
 import { CalendarsPageView } from "../CalendarsPageView";
@@ -198,7 +198,6 @@ describe("CalendarsPageView writes", () => {
     resetAuth();
     signInAsOwner();
     jest.clearAllMocks();
-    window.confirm = jest.fn(() => true);
     URL.createObjectURL = jest.fn(() => "blob:calendar");
     URL.revokeObjectURL = jest.fn();
   });
@@ -250,6 +249,11 @@ describe("CalendarsPageView writes", () => {
       options.onError(new Error("retire failed")),
     );
     await user.click(screen.getByRole("button", { name: "Retire" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Retire calendar",
+      }),
+    );
     expect(screen.getByRole("alert")).toHaveTextContent("retire failed");
 
     mockDeleteMutate.mockImplementationOnce((_id, options) =>
@@ -261,8 +265,8 @@ describe("CalendarsPageView writes", () => {
     mockCreateMutate.mockImplementationOnce((_payload, options) =>
       options.onError(new Error("assign failed")),
     );
-    await user.type(screen.getByLabelText("Instrument id"), "asset-1");
-    await user.type(screen.getByLabelText("From"), "2026-01-01");
+    await user.type(screen.getByLabelText(/Instrument id/), "asset-1");
+    await user.type(screen.getByLabelText(/^From/), "2026-01-01");
     await user.click(screen.getByRole("button", { name: "Assign" }));
     expect(screen.getByRole("alert")).toHaveTextContent("assign failed");
   });
@@ -277,6 +281,11 @@ describe("CalendarsPageView writes", () => {
       options.onSuccess();
     });
     await user.click(screen.getByRole("button", { name: "Retire" }));
+    await user.click(
+      within(screen.getByRole("alertdialog")).getByRole("button", {
+        name: "Retire calendar",
+      }),
+    );
     expect(mockRetireMutate).toHaveBeenCalledWith(
       { mic: "XNAS", confirm: true },
       expect.any(Object),
@@ -292,8 +301,8 @@ describe("CalendarsPageView writes", () => {
     mockCreateMutate.mockImplementationOnce((_payload, options) => {
       options.onSuccess();
     });
-    await user.type(screen.getByLabelText("Instrument id"), "asset-1");
-    await user.type(screen.getByLabelText("From"), "2026-01-01");
+    await user.type(screen.getByLabelText(/Instrument id/), "asset-1");
+    await user.type(screen.getByLabelText(/^From/), "2026-01-01");
     await user.click(screen.getByRole("button", { name: "Assign" }));
     expect(mockCreateMutate).toHaveBeenCalledWith(
       expect.objectContaining({

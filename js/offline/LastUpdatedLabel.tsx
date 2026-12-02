@@ -1,3 +1,4 @@
+import { Button } from "lx_client/js/components/Button";
 import { useMemo } from "react";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useOfflineStore } from "./offlineStore";
@@ -43,14 +44,15 @@ export function LastUpdatedLabel({ queryKey }: { queryKey: QueryKey }) {
         role="status"
       >
         <span>This data is no longer available offline.</span>
-        <button
+        <Button
+          variant="ghost"
           type="button"
           onClick={() => {
             void queryClient.invalidateQueries({ queryKey });
           }}
         >
           Retry
-        </button>
+        </Button>
       </div>
     );
   }

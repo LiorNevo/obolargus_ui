@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { usePageTitle } from "lx_client/js/navigation/usePageTitle";
 import Loading from "lx_client/js/components/Loading";
 import { Button } from "lx_client/js/components/Button";
+import { ConfirmDialog } from "lx_client/js/components/ConfirmDialog";
 import { Skeleton } from "lx_client/js/components/Skeleton";
 import type {
   DomainEntry,
@@ -251,6 +252,7 @@ export function DataLoadPage() {
   const [sourceMessage, setSourceMessage] = useState<string | null>(null);
   const [returnNotice, setReturnNotice] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
+  const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const restoredNoticeRef = useRef(false);
   const terminalHandledRef = useRef<string | null>(null);
 
@@ -556,8 +558,8 @@ export function DataLoadPage() {
   ]);
 
   const handleReset = useCallback(() => {
-    if (window.confirm("Clear the draft and the last report?")) reset();
-  }, [reset]);
+    setResetConfirmOpen(true);
+  }, []);
 
   const report = lastReport?.report ?? null;
 
@@ -753,6 +755,18 @@ export function DataLoadPage() {
           Reset draft and report
         </Button>
       </div>
+      <ConfirmDialog
+        open={resetConfirmOpen}
+        title="Reset draft?"
+        message="The draft and the last report will be cleared. This cannot be undone."
+        confirmLabel="Reset"
+        tone="danger"
+        onCancel={() => setResetConfirmOpen(false)}
+        onConfirm={() => {
+          setResetConfirmOpen(false);
+          reset();
+        }}
+      />
     </div>
   );
 }

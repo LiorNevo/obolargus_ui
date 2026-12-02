@@ -3,14 +3,18 @@ import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import AppShell from "lx_client/js/components/AppShell";
 import type { NavigationEntry } from "lx_client/js/navigation/types";
 import { BASE_PATH } from "../config";
-import { UserMenu } from "../auth/UserMenu";
+import { UserSettings } from "../auth/UserSettings";
 import {
   chooseLaunchRoute,
   isStandaloneLaunch,
   stripBasePath,
 } from "../offline/launchRoute";
 import { useNavigationStore } from "../store/navigationStore";
-import { MorpheusHost, MorpheusHostChat } from "./MorpheusHost";
+import {
+  MorpheusHeaderAction,
+  MorpheusHost,
+  MorpheusHostChat,
+} from "./MorpheusHost";
 
 /** Props for the application layout route. */
 export interface AppLayoutProps {
@@ -67,7 +71,8 @@ export function AppLayout({ navigation }: AppLayoutProps) {
       <AppShell
         productName="Obolargus"
         navigation={primaryNavigation}
-        actions={<UserMenu />}
+        actions={<MorpheusHeaderAction />}
+        settingsContent={<UserSettings />}
       >
         <Outlet context={{ navigation }} />
       </AppShell>
