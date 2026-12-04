@@ -102,6 +102,7 @@
       "^tslog$": "<rootDir>/js/__mocks__/tslog.ts",
       "^lx_client/(.*)$": "<rootDir>/../lx_client/$1",
       "\\.(css|less|scss|sass)$": "identity-obj-proxy",
+      "\\.(svg|webp|png)$": "<rootDir>/../lx_client/js/__mocks__/fileMock.js",
       "^d3$": "<rootDir>/../lx_client/node_modules/.pnpm/d3@7.9.2/node_modules/d3/dist/d3.min.js"
     },
     "coverageThreshold": {

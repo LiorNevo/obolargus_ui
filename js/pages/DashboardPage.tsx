@@ -1,11 +1,13 @@
 import { useMemo } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
-  Dashboard,
   DashboardDataError,
+  DashboardWorkspace,
   useDashboardStore,
 } from "lx_client/js/components/Dashboard";
 import type { DashboardDataAdapter } from "lx_client/js/components/Dashboard";
+import { AUTH_ENABLED } from "../auth/config";
+import { useAuthStore } from "../auth/store";
 import { OfflineReadSummary } from "../offline/LastUpdatedLabel";
 import { queryKeys } from "../query/keys";
 import { createDashboardAdapter } from "./dashboard/createDashboardAdapter";
@@ -65,6 +67,10 @@ function createResilientAdapter(
  */
 export function DashboardPage() {
   const queryClient = useQueryClient();
+  const actor = useAuthStore((state) => state.actor);
+  const storageScope = AUTH_ENABLED && actor ? actor.id : "local";
+  const canImportLegacyDashboard =
+    !AUTH_ENABLED || actor?.isPrimaryOwner === true;
   const dataAdapter = useMemo(
     () => createResilientAdapter(queryClient),
     [queryClient],
@@ -72,7 +78,10 @@ export function DashboardPage() {
   return (
     <div className="obolargus_dashboard_page">
       <div className="obolargus_dashboard_page_body">
-        <Dashboard
+        <DashboardWorkspace
+          key={storageScope}
+          storageScope={storageScope}
+          canImportLegacyDashboard={canImportLegacyDashboard}
           dataAdapter={dataAdapter}
           toolbarStatus={<OfflineReadSummary />}
         />

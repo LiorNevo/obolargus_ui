@@ -128,10 +128,16 @@ body,
   min-height: 0;
 }
 
-.obolargus_dashboard_page_body > .lx_client_dashboard {
+.obolargus_dashboard_page_body > .lx_client_dashboard,
+.obolargus_dashboard_page_body > .lx_client_dashboard_workspace {
   flex: 1 1 auto;
   height: auto;
   min-height: 0;
+}
+
+.obolargus_dashboard_page_body > .lx_client_dashboard_workspace {
+  display: flex;
+  flex-direction: column;
 }
 
 /* --- Authentication (spec 034) ------------------------------------------- */
