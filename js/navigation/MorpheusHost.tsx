@@ -84,27 +84,24 @@ export function MorpheusHost({ children }: { children: ReactNode }) {
   );
 }
 
-/** Shared visibility rule for the Morpheus panel action. */
-function morpheusHidden(pathname: string): boolean {
-  return (
-    pathname.startsWith("/morpheus") ||
-    /^\/automation\/flows\/[^/]+\/?$/.test(pathname)
-  );
+/** The full-page chat already owns the workspace. */
+function isMorpheusPage(pathname: string): boolean {
+  return pathname.startsWith("/morpheus");
 }
 
-/** Header action for the docked panel; hidden on the full-page chat/editor. */
+/** Header action for the docked panel. */
 export function MorpheusHeaderAction() {
   const location = useLocation();
-  if (morpheusHidden(location.pathname)) return null;
+  if (isMorpheusPage(location.pathname)) return null;
   return <MorpheusHeaderButton />;
 }
 
 /**
  * Docked panel. The header action opens it; the avatar never floats over page
- * content. Hidden on the full-page chat route and the flow editor.
+ * content.
  */
 export function MorpheusHostChat() {
   const location = useLocation();
-  if (morpheusHidden(location.pathname)) return null;
+  if (isMorpheusPage(location.pathname)) return null;
   return <MorpheusPanel />;
 }
