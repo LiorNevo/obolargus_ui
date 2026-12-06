@@ -58,6 +58,7 @@ import { SourceCatalog } from "./data-load/SourceCatalog";
 import { HistoryPanel } from "./data-load/HistoryPanel";
 import { HistoryDetail } from "./data-load/HistoryDetail";
 import { rangeReportFromDetail } from "./data-load/reportFromDetail";
+import { DocumentImportSection } from "./data-load/imports/DocumentImportSection";
 import "./data-load/data-load.css";
 
 const FALLBACK_DOMAINS: DomainEntry[] = [
@@ -572,6 +573,7 @@ export function DataLoadPage() {
           Every run is recorded in the system of record.
         </p>
       </header>
+      <DocumentImportSection />
       <div className="obolargus_read_status_row">
         <LastUpdatedLabel queryKey={queryKeys.dataLoad.domains()} />
         <LastUpdatedLabel queryKey={queryKeys.dataLoad.sources(domain)} />

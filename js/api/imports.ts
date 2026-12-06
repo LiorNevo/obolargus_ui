@@ -1,0 +1,101 @@
+/** HTTP bindings for the generic document-import platform. */
+
+import { apiFetch } from "./http";
+import type {
+  ImportAdapter,
+  ImportCommitReport,
+  ImportList,
+  ImportPreview,
+  ImportSession,
+} from "../types/imports";
+
+async function readJson<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    let message = `Import request failed with status ${response.status}`;
+    try {
+      const body = (await response.json()) as { error?: { message?: string } };
+      if (body.error?.message) message = body.error.message;
+    } catch {
+      // keep status message
+    }
+    throw new Error(message);
+  }
+  return (await response.json()) as T;
+}
+
+export async function fetchImportAdapters(): Promise<ImportList<ImportAdapter>> {
+  return readJson(await apiFetch("/imports/adapters"));
+}
+
+export async function fetchImportSessions(): Promise<ImportList<ImportSession>> {
+  return readJson(await apiFetch("/imports"));
+}
+
+export async function createImportSession(kind = "upload", adapterId?: string): Promise<ImportSession> {
+  return readJson(
+    await apiFetch("/imports", {
+      method: "POST",
+      body: JSON.stringify({ kind, adapter_id: adapterId ?? null }),
+    }),
+  );
+}
+
+export async function uploadImportFiles(sessionId: string, files: File[]): Promise<unknown> {
+  const form = new FormData();
+  for (const file of files) form.append("file", file, file.name);
+  return readJson(
+    await apiFetch(`/imports/${sessionId}/files`, {
+      method: "POST",
+      body: form,
+    }),
+  );
+}
+
+export async function fetchImportPreview(sessionId: string): Promise<ImportPreview> {
+  return readJson(await apiFetch(`/imports/${sessionId}/preview`));
+}
+
+export async function decideImportSubject(
+  sessionId: string,
+  subjectType: "record" | "document",
+  subjectId: string,
+  decision: "approve" | "exclude" | "defer",
+  reason: string,
+): Promise<{ status: string }> {
+  return readJson(
+    await apiFetch(`/imports/${sessionId}/decisions`, {
+      method: "POST",
+      body: JSON.stringify({
+        subject_type: subjectType,
+        subject_id: subjectId,
+        decision,
+        reason,
+      }),
+    }),
+  );
+}
+
+export async function commitImport(sessionId: string): Promise<ImportCommitReport> {
+  return readJson(
+    await apiFetch(`/imports/${sessionId}/commit`, { method: "POST" }),
+  );
+}
+
+export async function discardImport(sessionId: string): Promise<{ status: string }> {
+  return readJson(
+    await apiFetch(`/imports/${sessionId}/discard`, { method: "POST" }),
+  );
+}
+
+export async function updateImportSource(path: string | null): Promise<{ watched_folder: string | null }> {
+  return readJson(
+    await apiFetch("/imports/settings/source-location", {
+      method: "PATCH",
+      body: JSON.stringify({ path }),
+    }),
+  );
+}
+
+export async function scanWatchedFolder(): Promise<{ sessions: ImportSession[] }> {
+  return readJson(await apiFetch("/imports/scan", { method: "POST" }));
+}

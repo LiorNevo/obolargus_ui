@@ -8,6 +8,7 @@ import { TestPage } from "../components/TestPage";
 // render navigation before a page chunk is requested.
 const LazyDashboardPage = lazy(() => import("../pages/DashboardPage"));
 const LazyDataLoadPage = lazy(() => import("../pages/DataLoadPage"));
+const LazyBxWealthPage = lazy(() => import("../pages/BxWealthPage"));
 const LazySemanticLayerPage = lazy(() => import("../pages/SemanticLayerPage"));
 const LazyCalendarsPage = lazy(() => import("../pages/CalendarsPage"));
 const LazyAutomationLandingPage = lazy(
@@ -165,13 +166,13 @@ export const PAGES: PageDefinition[] = [
   {
     id: "portfolios",
     path: "/portfolios",
-    label: "Portfolios",
-    title: "Portfolios",
+    label: "BX Wealth",
+    title: "BX Wealth",
     visibility: "restricted",
     requiredPermission: "portfolio:view",
-    availability: "not_yet_available",
+    availability: "available",
     showInNavigation: true,
-    element: <PlaceholderPage title="Portfolios" />,
+    element: suspense(<LazyBxWealthPage />),
   },
   {
     id: "analysis",

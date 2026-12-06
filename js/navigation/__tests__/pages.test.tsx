@@ -75,9 +75,9 @@ const EXPECTED_PAGES: Record<
     availability: "available",
   },
   portfolios: {
-    label: "Portfolios",
+    label: "BX Wealth",
     permission: "portfolio:view",
-    availability: "not_yet_available",
+    availability: "available",
   },
   analysis: {
     label: "Analysis",

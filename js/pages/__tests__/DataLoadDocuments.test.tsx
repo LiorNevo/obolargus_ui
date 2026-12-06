@@ -1,0 +1,144 @@
+import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { axe } from "jest-axe";
+import { DocumentImportSection } from "../data-load/imports/DocumentImportSection";
+import { renderWithQueryClient } from "../../query/testUtils";
+import * as api from "../../api/imports";
+import {
+  adapterFixture,
+  previewFixture,
+  sessionFixture,
+} from "../data-load/imports/__fixtures__/imports";
+
+jest.mock("../../api/imports");
+
+const mocked = api as jest.Mocked<typeof api>;
+
+beforeEach(() => {
+  jest.resetAllMocks();
+  mocked.fetchImportAdapters.mockResolvedValue({
+    items: [adapterFixture],
+    total: 1,
+    limit: 50,
+    offset: 0,
+  });
+  mocked.fetchImportSessions.mockResolvedValue({
+    items: [sessionFixture],
+    total: 1,
+    limit: 50,
+    offset: 0,
+  });
+  mocked.fetchImportPreview.mockResolvedValue(previewFixture);
+  mocked.createImportSession.mockResolvedValue(sessionFixture);
+  mocked.uploadImportFiles.mockResolvedValue({ session: sessionFixture, files: [] });
+  mocked.discardImport.mockResolvedValue({ status: "discarded" });
+  mocked.updateImportSource.mockResolvedValue({ watched_folder: "/tmp/imports" });
+  mocked.scanWatchedFolder.mockResolvedValue({ sessions: [] });
+  mocked.commitImport.mockResolvedValue({
+    session_id: "session-1",
+    commit_id: "commit-1",
+    status: "committed",
+    counts: { records: { transaction: 1 }, created: 1, updated: 0, skipped: 0 },
+    totals: {},
+    committed_at: "2026-12-06T00:00:00Z",
+  });
+});
+
+describe("DocumentImportSection", () => {
+  it("shows import history and staged preview", async () => {
+    renderWithQueryClient(<DocumentImportSection />);
+    expect(await screen.findByText("Document import")).toBeInTheDocument();
+    expect(await screen.findByText("review")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    expect(await screen.findByText("transaction")).toBeInTheDocument();
+    expect(screen.getByText("Commit import")).toBeInTheDocument();
+  });
+
+  it("opens the file picker and shows the empty history state", async () => {
+    mocked.fetchImportSessions.mockResolvedValue({ items: [], total: 0, limit: 50, offset: 0 });
+    renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("Document import");
+    fireEvent.click(screen.getByRole("button", { name: "Choose files" }));
+    expect(await screen.findByText("No import sessions yet.")).toBeInTheDocument();
+  });
+
+  it("uploads dropped files and reports failures", async () => {
+    renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("Document import");
+    const dropzone = screen.getByText(/Drag files here/);
+    const file = new File(["Date,Action\n2026-01-02,Buy"], "schwab.csv", {
+      type: "text/csv",
+    });
+    fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
+    await waitFor(() =>
+      expect(mocked.uploadImportFiles).toHaveBeenCalledWith("session-1", [file]),
+    );
+
+    mocked.createImportSession.mockRejectedValueOnce(new Error("upload rejected"));
+    fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
+    expect(await screen.findByText("upload rejected")).toBeInTheDocument();
+  });
+
+  it("discards a selected session", async () => {
+    renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("review");
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    await screen.findByText("Discard");
+    fireEvent.click(screen.getByRole("button", { name: "Discard" }));
+    await waitFor(() => expect(mocked.discardImport).toHaveBeenCalledWith("session-1"));
+  });
+
+  it("commits the selected session", async () => {
+    renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("review");
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    await screen.findByText("Commit import");
+    fireEvent.click(screen.getByRole("button", { name: "Commit import" }));
+    await waitFor(() => expect(mocked.commitImport).toHaveBeenCalledWith("session-1"));
+  });
+
+  it("passes the selected adapter to a new session", async () => {
+    renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("Document import");
+    await screen.findByRole("option", { name: "Charles Schwab (1.0.0)" });
+    fireEvent.change(screen.getByLabelText("Adapter"), {
+      target: { value: "schwab" },
+    });
+    const dropzone = screen.getByText(/Drag files here/);
+    const file = new File(["Date,Action\n2026-01-02,Buy"], "statement.csv", {
+      type: "text/csv",
+    });
+    fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
+    await waitFor(() =>
+      expect(mocked.createImportSession).toHaveBeenCalledWith("upload", "schwab"),
+    );
+  });
+
+  it("reports a failed commit instead of swallowing it", async () => {
+    mocked.commitImport.mockRejectedValueOnce(new Error("2 blocking exceptions remain"));
+    renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("review");
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    await screen.findByText("Commit import");
+    fireEvent.click(screen.getByRole("button", { name: "Commit import" }));
+    expect(await screen.findByText("2 blocking exceptions remain")).toBeInTheDocument();
+  });
+
+  it("saves the watched source and starts a scan", async () => {
+    renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("Document import");
+    fireEvent.change(screen.getByLabelText("Watched folder"), {
+      target: { value: "/tmp/imports" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save source" }));
+    await waitFor(() => expect(mocked.updateImportSource).toHaveBeenCalledWith("/tmp/imports"));
+    fireEvent.click(screen.getByRole("button", { name: "Scan now" }));
+    await waitFor(() => expect(mocked.scanWatchedFolder).toHaveBeenCalled());
+  });
+
+  it("has no accessibility violations", async () => {
+    const { container } = renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("Document import");
+    const results = await axe(container);
+    expect(results).toHaveNoViolations();
+  });
+});

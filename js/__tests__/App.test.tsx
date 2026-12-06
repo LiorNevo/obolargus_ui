@@ -57,14 +57,11 @@ describe("App", () => {
     ).toBeNull();
   });
 
-  it("renders the Portfolios placeholder for /portfolios", async () => {
+  it("renders the BX Wealth page for /portfolios", async () => {
     await renderAppAt("/portfolios");
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Portfolios" }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("This area is not yet available."),
+      screen.getByRole("heading", { level: 1, name: "BX Wealth" }),
     ).toBeInTheDocument();
   });
 

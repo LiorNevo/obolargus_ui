@@ -67,14 +67,14 @@ describe("URL-driven routing", () => {
     await renderRoute("/portfolios");
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Portfolios" }),
+      await screen.findByRole("heading", { level: 1, name: "BX Wealth" }),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole("region", { name: "Dashboard" }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText("This area is not yet available."),
-    ).toBeInTheDocument();
+      screen.queryByText("This area is not yet available."),
+    ).not.toBeInTheDocument();
   });
 
   it("renders a nested registered path directly", async () => {
@@ -97,13 +97,13 @@ describe("URL-driven routing", () => {
   it("renders the same page when the same URL is loaded again", async () => {
     const first = await renderRoute("/portfolios");
     expect(
-      screen.getByRole("heading", { level: 1, name: "Portfolios" }),
+      await screen.findByRole("heading", { level: 1, name: "BX Wealth" }),
     ).toBeInTheDocument();
     first.unmount();
 
     await renderRoute("/portfolios");
     expect(
-      screen.getByRole("heading", { level: 1, name: "Portfolios" }),
+      await screen.findByRole("heading", { level: 1, name: "BX Wealth" }),
     ).toBeInTheDocument();
   });
 

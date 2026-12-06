@@ -213,7 +213,14 @@ export async function apiFetch(
   const useAuth = auth && !isAuthPath;
   const canRefresh = (retryOn401 ?? useAuth) && useAuth;
   const mergedHeaders = mergeHeaders(headers);
-  if (init.body !== undefined && init.body !== null && !mergedHeaders.has("content-type")) {
+  const isFormData =
+    typeof FormData !== "undefined" && init.body instanceof FormData;
+  if (
+    init.body !== undefined &&
+    init.body !== null &&
+    !isFormData &&
+    !mergedHeaders.has("content-type")
+  ) {
     mergedHeaders.set("content-type", "application/json");
   }
 

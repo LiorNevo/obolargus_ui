@@ -41,6 +41,22 @@ export function normalizeSearchQuery(query: string): string {
 export const queryKeys = {
   health: () => ["health"] as const,
 
+  bxWealth: {
+    status: () => ["bx-wealth", "status"] as const,
+    hierarchy: () => ["bx-wealth", "portfolio-hierarchy"] as const,
+    portfolio: (portfolioId: string) =>
+      ["bx-wealth", "portfolio", portfolioId] as const,
+    documents: (filters?: Record<string, string>) =>
+      ["bx-wealth", "documents", filters ?? {}] as const,
+    tax: (filters?: Record<string, string>) =>
+      ["bx-wealth", "tax", filters ?? {}] as const,
+    datasets: () => ["bx-wealth", "datasets"] as const,
+    dataset: (datasetId: string) =>
+      ["bx-wealth", "dataset", datasetId] as const,
+    run: (runId: string) => ["bx-wealth", "run", runId] as const,
+    migrations: () => ["bx-wealth", "migrations"] as const,
+  },
+
   semanticLayer: {
     document: () => ["semantic-layer", "document"] as const,
   },
@@ -71,6 +87,12 @@ export const queryKeys = {
     assignments: (filter: { assetId?: string; mic?: string }) =>
       ["calendars", "assignments", filter] as const,
     all: () => ["calendars"] as const,
+  },
+
+  imports: {
+    adapters: () => ["imports", "adapters"] as const,
+    sessions: () => ["imports", "sessions"] as const,
+    preview: (sessionId: string) => ["imports", "preview", sessionId] as const,
   },
 
   dataLoad: {
