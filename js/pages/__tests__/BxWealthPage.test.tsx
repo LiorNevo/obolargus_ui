@@ -185,6 +185,19 @@ beforeEach(() => {
     exceptions: [],
     can_approve: true,
   });
+  mocked.fetchBxWealthRun.mockResolvedValue({
+    id: "run-organize",
+    owner_id: "owner-1",
+    kind: "organize",
+    status: "complete",
+    phase: "report",
+    corpus_root: "BX Wealth",
+    corpus_fingerprint: "sha256:abc",
+    started_at: "2026-12-06T12:00:00Z",
+    ended_at: "2026-12-06T12:00:05Z",
+    counts: { discovered: 2, review: 1 },
+    error: null,
+  });
   mocked.fetchBxWealthMigrations.mockResolvedValue({
     items: [
       {
@@ -267,6 +280,23 @@ describe("BxWealthPage", () => {
     await waitFor(() =>
       expect(mocked.approveBxWealthDataset).toHaveBeenCalledWith("dataset-1"),
     );
+  });
+
+  it("previews the organizer and reports unclassified files", async () => {
+    mocked.startBxWealthOrganize.mockResolvedValue({ run_id: "run-organize" });
+    renderWithQueryClient(<BxWealthPage />);
+    await screen.findByText("BX Wealth — Lior Nevo");
+    fireEvent.click(screen.getByRole("tab", { name: "Import" }));
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Preview organization" }),
+    );
+    await waitFor(() =>
+      expect(mocked.startBxWealthOrganize).toHaveBeenCalledWith("dry_run"),
+    );
+    expect(
+      await screen.findByText("1 file(s) are unclassified and need review."),
+    ).toBeInTheDocument();
   });
 
   it("has no detectable accessibility violations", async () => {

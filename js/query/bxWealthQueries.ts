@@ -19,6 +19,7 @@ import {
   fetchBxWealthStatus,
   fetchBxWealthTax,
   startBxWealthImport,
+  startBxWealthOrganize,
 } from "../api/bxWealth";
 import { queryKeys } from "./keys";
 
@@ -113,6 +114,19 @@ export function useBxWealthMigrationsQuery() {
     queryKey: queryKeys.bxWealth.migrations(),
     queryFn: ({ signal }) => fetchBxWealthMigrations(signal),
     staleTime: 15_000,
+  });
+}
+
+/** Starts a corpus organization run. */
+export function useStartBxWealthOrganizeMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (mode: "dry_run" | "apply") => startBxWealthOrganize(mode),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.bxWealth.status(),
+      });
+    },
   });
 }
 

@@ -11,6 +11,7 @@ import {
   useBxWealthRunQuery,
   useBxWealthStatusQuery,
   useStartBxWealthImportMutation,
+  useStartBxWealthOrganizeMutation,
 } from "../../query/bxWealthQueries";
 import type { BxWealthDataset } from "../../types/bxWealth";
 import { ExceptionList } from "./ExceptionList";
@@ -27,6 +28,7 @@ export function ImportTab() {
   const status = useBxWealthStatusQuery();
   const datasets = useBxWealthDatasetsQuery();
   const startImport = useStartBxWealthImportMutation();
+  const startOrganize = useStartBxWealthOrganizeMutation();
   const approve = useApproveBxWealthDatasetMutation();
   const [runId, setRunId] = useState<string | null>(null);
   const [selectedDataset, setSelectedDataset] = useState<string | null>(null);
@@ -129,6 +131,14 @@ export function ImportTab() {
     });
   };
 
+  const organize = (mode: "dry_run" | "apply") => {
+    startOrganize.mutate(mode, {
+      onSuccess: (result) => setRunId(result.run_id),
+    });
+  };
+  const reviewCount =
+    run.data?.kind === "organize" ? Number(run.data.counts.review ?? 0) : 0;
+
   return (
     <div className="bxw_stack">
       <section className="bxw_panel">
@@ -139,13 +149,29 @@ export function ImportTab() {
               Extract, stage, review, and approve the BX Wealth corpus.
             </p>
           </div>
-          <Button
-            variant="primary"
-            onClick={start}
-            disabled={startImport.isPending}
-          >
-            {startImport.isPending ? "Starting…" : "Start import"}
-          </Button>
+          <div className="bxw_actions">
+            <Button
+              variant="secondary"
+              onClick={() => organize("dry_run")}
+              disabled={startOrganize.isPending}
+            >
+              Preview organization
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => organize("apply")}
+              disabled={startOrganize.isPending}
+            >
+              Apply organization
+            </Button>
+            <Button
+              variant="primary"
+              onClick={start}
+              disabled={startImport.isPending}
+            >
+              {startImport.isPending ? "Starting…" : "Start import"}
+            </Button>
+          </div>
         </div>
         {status.isLoading ? (
           <Skeleton height="4rem" />
@@ -199,6 +225,13 @@ export function ImportTab() {
             {run.data.error ? (
               <span className="bxw_error"> · {run.data.error}</span>
             ) : null}
+          </p>
+        ) : null}
+        {run.data?.kind === "organize" && run.data.status !== "running" ? (
+          <p className={reviewCount > 0 ? "bxw_error" : "bxw_muted"}>
+            {reviewCount > 0
+              ? `${reviewCount} file(s) are unclassified and need review.`
+              : "Every discovered file is classified."}
           </p>
         ) : null}
       </section>

@@ -91,6 +91,19 @@ export async function fetchBxWealthDataset(
   );
 }
 
+/** Starts a corpus organization run. */
+export async function startBxWealthOrganize(
+  mode: "dry_run" | "apply" = "dry_run",
+): Promise<{ run_id: string }> {
+  return readJson(
+    await apiFetch("/bx-wealth/organize", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mode }),
+    }),
+  );
+}
+
 /** Starts an import run. */
 export async function startBxWealthImport(
   corpusRoot?: string,
