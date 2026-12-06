@@ -23,15 +23,22 @@ async function readJson<T>(response: Response): Promise<T> {
   return (await response.json()) as T;
 }
 
-export async function fetchImportAdapters(): Promise<ImportList<ImportAdapter>> {
+export async function fetchImportAdapters(): Promise<
+  ImportList<ImportAdapter>
+> {
   return readJson(await apiFetch("/imports/adapters"));
 }
 
-export async function fetchImportSessions(): Promise<ImportList<ImportSession>> {
+export async function fetchImportSessions(): Promise<
+  ImportList<ImportSession>
+> {
   return readJson(await apiFetch("/imports"));
 }
 
-export async function createImportSession(kind = "upload", adapterId?: string): Promise<ImportSession> {
+export async function createImportSession(
+  kind = "upload",
+  adapterId?: string,
+): Promise<ImportSession> {
   return readJson(
     await apiFetch("/imports", {
       method: "POST",
@@ -40,7 +47,10 @@ export async function createImportSession(kind = "upload", adapterId?: string): 
   );
 }
 
-export async function uploadImportFiles(sessionId: string, files: File[]): Promise<unknown> {
+export async function uploadImportFiles(
+  sessionId: string,
+  files: File[],
+): Promise<unknown> {
   const form = new FormData();
   for (const file of files) form.append("file", file, file.name);
   return readJson(
@@ -51,8 +61,31 @@ export async function uploadImportFiles(sessionId: string, files: File[]): Promi
   );
 }
 
-export async function fetchImportPreview(sessionId: string): Promise<ImportPreview> {
+export async function fetchImportPreview(
+  sessionId: string,
+): Promise<ImportPreview> {
   return readJson(await apiFetch(`/imports/${sessionId}/preview`));
+}
+
+/** Download one owner-scoped uploaded source file. */
+export async function downloadImportFile(
+  sessionId: string,
+  fileId: string,
+): Promise<Blob> {
+  const response = await apiFetch(
+    `/imports/${sessionId}/files/${fileId}/content`,
+  );
+  if (!response.ok) {
+    let message = `Import download failed with status ${response.status}`;
+    try {
+      const body = (await response.json()) as { error?: { message?: string } };
+      if (body.error?.message) message = body.error.message;
+    } catch {
+      // keep status message
+    }
+    throw new Error(message);
+  }
+  return response.blob();
 }
 
 export async function decideImportSubject(
@@ -75,19 +108,25 @@ export async function decideImportSubject(
   );
 }
 
-export async function commitImport(sessionId: string): Promise<ImportCommitReport> {
+export async function commitImport(
+  sessionId: string,
+): Promise<ImportCommitReport> {
   return readJson(
     await apiFetch(`/imports/${sessionId}/commit`, { method: "POST" }),
   );
 }
 
-export async function discardImport(sessionId: string): Promise<{ status: string }> {
+export async function discardImport(
+  sessionId: string,
+): Promise<{ status: string }> {
   return readJson(
     await apiFetch(`/imports/${sessionId}/discard`, { method: "POST" }),
   );
 }
 
-export async function updateImportSource(path: string | null): Promise<{ watched_folder: string | null }> {
+export async function updateImportSource(
+  path: string | null,
+): Promise<{ watched_folder: string | null }> {
   return readJson(
     await apiFetch("/imports/settings/source-location", {
       method: "PATCH",
@@ -96,6 +135,8 @@ export async function updateImportSource(path: string | null): Promise<{ watched
   );
 }
 
-export async function scanWatchedFolder(): Promise<{ sessions: ImportSession[] }> {
+export async function scanWatchedFolder(): Promise<{
+  sessions: ImportSession[];
+}> {
   return readJson(await apiFetch("/imports/scan", { method: "POST" }));
 }

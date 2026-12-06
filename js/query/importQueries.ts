@@ -6,6 +6,7 @@ import {
   createImportSession,
   decideImportSubject,
   discardImport,
+  downloadImportFile,
   fetchImportAdapters,
   fetchImportPreview,
   fetchImportSessions,
@@ -43,14 +44,17 @@ export function useImportPreviewQuery(sessionId: string | null) {
 function useInvalidateImports() {
   const queryClient = useQueryClient();
   return () => {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.imports.sessions() });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.imports.sessions(),
+    });
   };
 }
 
 export function useCreateImportSessionMutation() {
   const invalidate = useInvalidateImports();
   return useMutation({
-    mutationFn: (adapterId?: string) => createImportSession("upload", adapterId),
+    mutationFn: (adapterId?: string) =>
+      createImportSession("upload", adapterId),
     onSuccess: invalidate,
   });
 }
@@ -86,6 +90,13 @@ export function useDecideImportSubjectMutation() {
         queryKey: queryKeys.imports.preview(input.sessionId),
       });
     },
+  });
+}
+
+export function useDownloadImportFileMutation() {
+  return useMutation({
+    mutationFn: (input: { sessionId: string; fileId: string }) =>
+      downloadImportFile(input.sessionId, input.fileId),
   });
 }
 
@@ -130,7 +141,9 @@ export function useScanWatchedFolderMutation() {
   return useMutation({
     mutationFn: () => scanWatchedFolder(),
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.imports.sessions() });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.imports.sessions(),
+      });
     },
   });
 }

@@ -8,22 +8,40 @@ import type { TableColumnDef } from "lx_client/js/components/Table";
 import {
   useCommitImportMutation,
   useCreateImportSessionMutation,
+  useDecideImportSubjectMutation,
   useDiscardImportMutation,
+  useDownloadImportFileMutation,
   useImportAdaptersQuery,
   useImportPreviewQuery,
   useImportSessionsQuery,
   useUploadImportFilesMutation,
 } from "../../../query/importQueries";
-import type { ImportRecord, ImportSession } from "../../../types/imports";
+import type {
+  ImportFile,
+  ImportRecord,
+  ImportSession,
+} from "../../../types/imports";
 import { SourceLocationPanel } from "./SourceLocationPanel";
 import "./document-import.css";
 
-function statusTone(status: string): "success" | "warning" | "danger" | "info" | "neutral" {
+function statusTone(
+  status: string,
+): "success" | "warning" | "danger" | "info" | "neutral" {
   if (status === "complete" || status === "committed") return "success";
   if (status === "failed") return "danger";
   if (status === "review" || status === "partial") return "info";
   if (status === "discarded") return "neutral";
   return "warning";
+}
+
+function saveBlob(blob: Blob, filename: string) {
+  if (typeof URL.createObjectURL !== "function") return;
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }
 
 function filePicker(onFiles: (files: File[]) => void) {
@@ -42,6 +60,8 @@ export function DocumentImportSection() {
   const uploadFiles = useUploadImportFilesMutation();
   const commit = useCommitImportMutation();
   const discard = useDiscardImportMutation();
+  const decide = useDecideImportSubjectMutation();
+  const downloadFile = useDownloadImportFileMutation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [adapterId, setAdapterId] = useState("");
   const [dragging, setDragging] = useState(false);
@@ -83,7 +103,11 @@ export function DocumentImportSection() {
       {
         id: "status",
         header: "Status",
-        cell: ({ row }) => <Badge tone={statusTone(row.original.status)}>{row.original.status}</Badge>,
+        cell: ({ row }) => (
+          <Badge tone={statusTone(row.original.status)}>
+            {row.original.status}
+          </Badge>
+        ),
       },
       {
         id: "kind",
@@ -94,13 +118,19 @@ export function DocumentImportSection() {
         id: "counts",
         header: "Records",
         cell: ({ row }) =>
-          Object.values(row.original.counts).reduce((total, value) => total + Number(value), 0),
+          Object.values(row.original.counts).reduce(
+            (total, value) => total + Number(value),
+            0,
+          ),
       },
       {
         id: "actions",
         header: "",
         cell: ({ row }) => (
-          <Button variant="secondary" onClick={() => setSelectedId(row.original.id)}>
+          <Button
+            variant="secondary"
+            onClick={() => setSelectedId(row.original.id)}
+          >
             Review
           </Button>
         ),
@@ -109,9 +139,61 @@ export function DocumentImportSection() {
     [],
   );
 
+  const fileColumns = useMemo<TableColumnDef<ImportFile>[]>(
+    () => [
+      {
+        id: "filename",
+        header: "Source file",
+        cell: ({ row }) => row.original.display_filename,
+      },
+      {
+        id: "status",
+        header: "Status",
+        cell: ({ row }) => (
+          <Badge tone={statusTone(row.original.status)}>
+            {row.original.status}
+          </Badge>
+        ),
+      },
+      {
+        id: "size",
+        header: "Size",
+        cell: ({ row }) => `${Math.ceil(row.original.size_bytes / 1024)} KB`,
+      },
+      {
+        id: "download",
+        header: "",
+        cell: ({ row }) => (
+          <Button
+            variant="secondary"
+            disabled={!selectedId || downloadFile.isPending}
+            onClick={() => {
+              if (!selectedId) return;
+              void downloadFile
+                .mutateAsync({ sessionId: selectedId, fileId: row.original.id })
+                .then((blob) => saveBlob(blob, row.original.display_filename))
+                .catch((error: unknown) =>
+                  setMessage(
+                    error instanceof Error ? error.message : "Download failed.",
+                  ),
+                );
+            }}
+          >
+            Download
+          </Button>
+        ),
+      },
+    ],
+    [selectedId, downloadFile],
+  );
+
   const recordColumns = useMemo<TableColumnDef<ImportRecord>[]>(
     () => [
-      { id: "type", header: "Type", cell: ({ row }) => row.original.record_type.replaceAll("_", " ") },
+      {
+        id: "type",
+        header: "Type",
+        cell: ({ row }) => row.original.record_type.replaceAll("_", " "),
+      },
       {
         id: "key",
         header: "Natural key",
@@ -120,7 +202,11 @@ export function DocumentImportSection() {
       {
         id: "status",
         header: "Status",
-        cell: ({ row }) => <Badge tone={statusTone(row.original.status)}>{row.original.status}</Badge>,
+        cell: ({ row }) => (
+          <Badge tone={statusTone(row.original.status)}>
+            {row.original.status}
+          </Badge>
+        ),
       },
       {
         id: "payload",
@@ -131,8 +217,44 @@ export function DocumentImportSection() {
           </span>
         ),
       },
+      {
+        id: "decision",
+        header: "Decision",
+        cell: ({ row }) => (
+          <span className="document-import__decisions">
+            {(["approve", "exclude", "defer"] as const).map((decision) => (
+              <Button
+                key={decision}
+                variant="secondary"
+                disabled={!selectedId || decide.isPending}
+                onClick={() => {
+                  if (!selectedId) return;
+                  void decide
+                    .mutateAsync({
+                      sessionId: selectedId,
+                      subjectType: "record",
+                      subjectId: row.original.id,
+                      decision,
+                      reason: `owner ${decision}`,
+                    })
+                    .then(() => setMessage(`Decision recorded: ${decision}.`))
+                    .catch((error: unknown) =>
+                      setMessage(
+                        error instanceof Error
+                          ? error.message
+                          : "Decision failed.",
+                      ),
+                    );
+                }}
+              >
+                {decision}
+              </Button>
+            ))}
+          </span>
+        ),
+      },
     ],
-    [],
+    [selectedId, decide],
   );
 
   const busy = createSession.isPending || uploadFiles.isPending;
@@ -147,7 +269,11 @@ export function DocumentImportSection() {
             upload is staged for review before commit.
           </p>
         </div>
-        <Button variant="primary" onClick={() => filePicker((files) => void startUpload(files))} disabled={busy}>
+        <Button
+          variant="primary"
+          onClick={() => filePicker((files) => void startUpload(files))}
+          disabled={busy}
+        >
           {busy ? "Uploading…" : "Choose files"}
         </Button>
       </div>
@@ -157,7 +283,8 @@ export function DocumentImportSection() {
         role="button"
         tabIndex={0}
         onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") filePicker((files) => void startUpload(files));
+          if (event.key === "Enter" || event.key === " ")
+            filePicker((files) => void startUpload(files));
         }}
         onClick={() => filePicker((files) => void startUpload(files))}
         onDragOver={(event) => {
@@ -178,7 +305,16 @@ export function DocumentImportSection() {
       {message ? <p role="status">{message}</p> : null}
       {uploadFiles.isError ? (
         <p role="alert" className="document-import__error">
-          {uploadFiles.error instanceof Error ? uploadFiles.error.message : "Upload failed."}
+          {uploadFiles.error instanceof Error
+            ? uploadFiles.error.message
+            : "Upload failed."}
+        </p>
+      ) : null}
+      {decide.isError ? (
+        <p role="alert" className="document-import__error">
+          {decide.error instanceof Error
+            ? decide.error.message
+            : "Decision failed."}
         </p>
       ) : null}
 
@@ -236,11 +372,28 @@ export function DocumentImportSection() {
                 <span>{preview.data.records.length} records</span>
                 <span>{preview.data.exceptions.length} exceptions</span>
               </div>
+              {preview.data.files.length ? (
+                <Table
+                  tableKey={`document-import-files-${selectedId}`}
+                  columns={fileColumns}
+                  data={preview.data.files}
+                  enableSorting={false}
+                  enableFiltering={false}
+                  enablePagination={false}
+                  enableColumnCustomization={false}
+                />
+              ) : null}
               {preview.data.exceptions.length ? (
                 <ul className="document-import__exceptions">
                   {preview.data.exceptions.map((exception) => (
                     <li key={exception.id}>
-                      <Badge tone={exception.severity === "blocking" ? "danger" : "warning"}>
+                      <Badge
+                        tone={
+                          exception.severity === "blocking"
+                            ? "danger"
+                            : "warning"
+                        }
+                      >
                         {exception.severity}
                       </Badge>
                       <span>{exception.message}</span>
@@ -273,7 +426,9 @@ export function DocumentImportSection() {
                       })
                       .catch((error: unknown) => {
                         setMessage(
-                          error instanceof Error ? error.message : "Commit failed.",
+                          error instanceof Error
+                            ? error.message
+                            : "Commit failed.",
                         );
                       });
                   }}
@@ -292,7 +447,9 @@ export function DocumentImportSection() {
                       })
                       .catch((error: unknown) => {
                         setMessage(
-                          error instanceof Error ? error.message : "Discard failed.",
+                          error instanceof Error
+                            ? error.message
+                            : "Discard failed.",
                         );
                       });
                   }}

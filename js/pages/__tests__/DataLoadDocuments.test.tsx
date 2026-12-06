@@ -29,10 +29,16 @@ beforeEach(() => {
   });
   mocked.fetchImportPreview.mockResolvedValue(previewFixture);
   mocked.createImportSession.mockResolvedValue(sessionFixture);
-  mocked.uploadImportFiles.mockResolvedValue({ session: sessionFixture, files: [] });
+  mocked.uploadImportFiles.mockResolvedValue({
+    session: sessionFixture,
+    files: [],
+  });
   mocked.discardImport.mockResolvedValue({ status: "discarded" });
-  mocked.updateImportSource.mockResolvedValue({ watched_folder: "/tmp/imports" });
+  mocked.updateImportSource.mockResolvedValue({
+    watched_folder: "/tmp/imports",
+  });
   mocked.scanWatchedFolder.mockResolvedValue({ sessions: [] });
+  mocked.downloadImportFile.mockResolvedValue(new Blob(["source"]));
   mocked.commitImport.mockResolvedValue({
     session_id: "session-1",
     commit_id: "commit-1",
@@ -54,11 +60,18 @@ describe("DocumentImportSection", () => {
   });
 
   it("opens the file picker and shows the empty history state", async () => {
-    mocked.fetchImportSessions.mockResolvedValue({ items: [], total: 0, limit: 50, offset: 0 });
+    mocked.fetchImportSessions.mockResolvedValue({
+      items: [],
+      total: 0,
+      limit: 50,
+      offset: 0,
+    });
     renderWithQueryClient(<DocumentImportSection />);
     await screen.findByText("Document import");
     fireEvent.click(screen.getByRole("button", { name: "Choose files" }));
-    expect(await screen.findByText("No import sessions yet.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("No import sessions yet."),
+    ).toBeInTheDocument();
   });
 
   it("uploads dropped files and reports failures", async () => {
@@ -70,10 +83,14 @@ describe("DocumentImportSection", () => {
     });
     fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
     await waitFor(() =>
-      expect(mocked.uploadImportFiles).toHaveBeenCalledWith("session-1", [file]),
+      expect(mocked.uploadImportFiles).toHaveBeenCalledWith("session-1", [
+        file,
+      ]),
     );
 
-    mocked.createImportSession.mockRejectedValueOnce(new Error("upload rejected"));
+    mocked.createImportSession.mockRejectedValueOnce(
+      new Error("upload rejected"),
+    );
     fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
     expect(await screen.findByText("upload rejected")).toBeInTheDocument();
   });
@@ -84,7 +101,9 @@ describe("DocumentImportSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     await screen.findByText("Discard");
     fireEvent.click(screen.getByRole("button", { name: "Discard" }));
-    await waitFor(() => expect(mocked.discardImport).toHaveBeenCalledWith("session-1"));
+    await waitFor(() =>
+      expect(mocked.discardImport).toHaveBeenCalledWith("session-1"),
+    );
   });
 
   it("commits the selected session", async () => {
@@ -93,7 +112,9 @@ describe("DocumentImportSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     await screen.findByText("Commit import");
     fireEvent.click(screen.getByRole("button", { name: "Commit import" }));
-    await waitFor(() => expect(mocked.commitImport).toHaveBeenCalledWith("session-1"));
+    await waitFor(() =>
+      expect(mocked.commitImport).toHaveBeenCalledWith("session-1"),
+    );
   });
 
   it("passes the selected adapter to a new session", async () => {
@@ -109,18 +130,25 @@ describe("DocumentImportSection", () => {
     });
     fireEvent.drop(dropzone, { dataTransfer: { files: [file] } });
     await waitFor(() =>
-      expect(mocked.createImportSession).toHaveBeenCalledWith("upload", "schwab"),
+      expect(mocked.createImportSession).toHaveBeenCalledWith(
+        "upload",
+        "schwab",
+      ),
     );
   });
 
   it("reports a failed commit instead of swallowing it", async () => {
-    mocked.commitImport.mockRejectedValueOnce(new Error("2 blocking exceptions remain"));
+    mocked.commitImport.mockRejectedValueOnce(
+      new Error("2 blocking exceptions remain"),
+    );
     renderWithQueryClient(<DocumentImportSection />);
     await screen.findByText("review");
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     await screen.findByText("Commit import");
     fireEvent.click(screen.getByRole("button", { name: "Commit import" }));
-    expect(await screen.findByText("2 blocking exceptions remain")).toBeInTheDocument();
+    expect(
+      await screen.findByText("2 blocking exceptions remain"),
+    ).toBeInTheDocument();
   });
 
   it("saves the watched source and starts a scan", async () => {
@@ -130,9 +158,53 @@ describe("DocumentImportSection", () => {
       target: { value: "/tmp/imports" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Save source" }));
-    await waitFor(() => expect(mocked.updateImportSource).toHaveBeenCalledWith("/tmp/imports"));
+    await waitFor(() =>
+      expect(mocked.updateImportSource).toHaveBeenCalledWith("/tmp/imports"),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Scan now" }));
     await waitFor(() => expect(mocked.scanWatchedFolder).toHaveBeenCalled());
+  });
+
+  it("records per-record decisions", async () => {
+    mocked.decideImportSubject.mockResolvedValue({ status: "recorded" });
+    renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("review");
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    await screen.findByText("transaction");
+    fireEvent.click(screen.getByRole("button", { name: "exclude" }));
+    await waitFor(() =>
+      expect(mocked.decideImportSubject).toHaveBeenCalledWith(
+        "session-1",
+        "record",
+        "record-1",
+        "exclude",
+        "owner exclude",
+      ),
+    );
+  });
+
+  it("downloads a source file", async () => {
+    const createObjectURL = jest.fn(() => "blob:file");
+    Object.defineProperty(URL, "createObjectURL", {
+      value: createObjectURL,
+      configurable: true,
+    });
+    Object.defineProperty(URL, "revokeObjectURL", {
+      value: jest.fn(),
+      configurable: true,
+    });
+    renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("review");
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    await screen.findByText("schwab.csv");
+    fireEvent.click(screen.getByRole("button", { name: "Download" }));
+    await waitFor(() =>
+      expect(mocked.downloadImportFile).toHaveBeenCalledWith(
+        "session-1",
+        "file-1",
+      ),
+    );
+    expect(createObjectURL).toHaveBeenCalled();
   });
 
   it("has no accessibility violations", async () => {

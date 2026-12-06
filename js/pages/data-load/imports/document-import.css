@@ -85,3 +85,9 @@
     grid-template-columns: 1fr;
   }
 }
+
+.document-import__decisions {
+  display: inline-flex;
+  gap: var(--space-1);
+  flex-wrap: wrap;
+}
