@@ -107,8 +107,28 @@
     },
     "coverageThreshold": {
       "global": {
-        "lines": 90
+        "lines": 90,
+        "branches": 50,
+        "functions": 50,
+        "statements": 50
       }
-    }
+    },
+    "collectCoverageFrom": [
+      "js/**/*.{ts,tsx}",
+      "!js/**/*.test.{ts,tsx}",
+      "!js/**/__tests__/**",
+      "!js/**/__fixtures__/**",
+      "!js/**/__mocks__/**",
+      "!js/**/__stories__/**",
+      "!js/**/*.stories.tsx",
+      "!js/stories/**",
+      "!js/shims/**",
+      "!js/docsRunner/**",
+      "!js/types/**",
+      "!js/**/*.d.ts",
+      "!js/index.tsx",
+      "!js/service-worker/service-worker.ts",
+      "!js/api/index.ts"
+    ]
   }
 }

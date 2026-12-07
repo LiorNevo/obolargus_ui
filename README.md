@@ -6,19 +6,27 @@ A git submodule of the parent Obolargus repository.
 ## Stack
 
 - `webpack` + `ts-loader` (dev server on port 8081), `html-webpack-plugin`
-- React 19 with the placeholder shell in `js/App.tsx`
-- `zustand` store, REST client in `js/api/` (`API_BASE_URL` defaults to `/api`)
-- Jest (`ts-jest`, Testing Library) for component tests
-- ESLint 9 flat config; Storybook 8 (`@storybook/react-webpack5`)
+- React 19
+- `zustand` store, REST client in `js/api/` (`API_BASE_URL` defaults to
+  `/obolargus/api`; the gateway proxies it to obolargus-server)
+- Jest with `lx_client`'s type-stripping transformer and Testing Library
+- ESLint 10 flat config; Storybook 10 (`@storybook/react-webpack5`)
+- Build-time variables: `BASE_PATH` (default `/obolargus`),
+  `API_BASE_URL` (default `/obolargus/api`), `OBO_BUILD_ID`
 
 ## Scripts
 
 | command | purpose |
 | --- | --- |
-| `pnpm start` | webpack dev server |
+| `pnpm start` | webpack dev server (port 8081) |
 | `pnpm test` | Jest |
+| `pnpm test --coverage` | Jest with coverage |
 | `pnpm lint` | ESLint (`--max-warnings=0`) |
+| `pnpm typecheck` | TypeScript typecheck |
+| `pnpm typecheck:sw` | service-worker typecheck |
 | `pnpm build` | production bundle to `dist/` |
-| `pnpm storybook` | Storybook dev server |
+| `pnpm verify:pwa` | verify the production service-worker output |
+| `pnpm serve:prod` | serve the production build locally |
+| `pnpm storybook` | Storybook dev server (port 6006) |
 
-From the parent repo: `make test|lint PROJ=obolargus-ui`.
+From the parent repo: `make test|lint PROJ=obolargus_ui`.

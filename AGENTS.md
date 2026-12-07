@@ -46,7 +46,7 @@ Operational rules for contributors and AI agents working in this app.
 - Developer-only pages (for example `/__components`) stay resolvable by direct
   URL with `showInNavigation: false`.
 - Runtime config (e.g. `API_BASE_URL`) goes through `js/api/config.ts` env
-  wiring (`process.env.API_BASE_URL`), defaulting to `/api`.
+  wiring (`process.env.API_BASE_URL`), defaulting to `/obolargus/api`.
 
 ## Data fetching and caching
 
@@ -68,7 +68,7 @@ Operational rules for contributors and AI agents working in this app.
   `js/query/testUtils.tsx` so each case receives a fresh cache.
 - To add a cached read: add a key, add a query option/hook with an explicit
   freshness policy, add invalidation if a mutation affects it, and update
-  `specs/architecture/architecture.md` when the ownership boundary changes.
+  `../specs/architecture/architecture.md` when the ownership boundary changes.
 
 ## Offline and PWA
 
@@ -104,7 +104,7 @@ Operational rules for contributors and AI agents working in this app.
 
 ## Contract notes
 
-- Health-check wiring follows `contracts/health-check.md`;
+- Health-check wiring follows `../specs/001-boilerplate-submodules/contracts/health-check.md`;
   `js/api/client.ts` targets `${API_BASE_URL}/health`.
 - `pnpm-workspace.yaml` approves `esbuild` and `@swc/core` build scripts
   (pnpm 11 `allowBuilds`).
