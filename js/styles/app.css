@@ -111,12 +111,23 @@ body,
 .obolargus_dashboard_page .lx_client_dashboard_canvas_scroll {
   box-sizing: border-box;
   padding-inline: var(--space-4);
+}
+
+/* Padding always contributes to `scrollHeight`; apply the bottom gutter only
+   when the grid actually scrolls, so a widget that exactly fills the canvas
+   does not produce a spurious scrollbar. */
+.obolargus_dashboard_page
+  .lx_client_dashboard_canvas_scroll[data-scrollable="true"] {
   padding-bottom: var(--space-4);
 }
 
 @media (max-width: 767px) {
   .obolargus_dashboard_page .lx_client_dashboard_canvas_scroll {
     padding-inline: var(--space-2);
+  }
+
+  .obolargus_dashboard_page
+    .lx_client_dashboard_canvas_scroll[data-scrollable="true"] {
     padding-bottom: var(--space-2);
   }
 }
