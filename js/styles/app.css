@@ -105,9 +105,20 @@ body,
 }
 
 /* The dashboard scrolls in its own canvas. The shell already provides the
-   outer gutter, so the canvas must not add a second right inset. */
+   outer gutter; the scroll container adds the inner gutter so widgets and the
+   empty state do not touch the tab-panel border. `DashboardCanvas` measures
+   `clientWidth` minus this padding when it sizes the 12-column grid. */
 .obolargus_dashboard_page .lx_client_dashboard_canvas_scroll {
   box-sizing: border-box;
+  padding-inline: var(--space-4);
+  padding-bottom: var(--space-4);
+}
+
+@media (max-width: 767px) {
+  .obolargus_dashboard_page .lx_client_dashboard_canvas_scroll {
+    padding-inline: var(--space-2);
+    padding-bottom: var(--space-2);
+  }
 }
 
 .obolargus_dashboard_page_body {
