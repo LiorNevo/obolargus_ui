@@ -149,7 +149,7 @@ export interface BxWealthDataset {
   corpus_fingerprint: string;
   manifest_key: string;
   record_counts: Record<string, number>;
-  totals: Record<string, string>;
+  totals: Record<string, unknown>;
   approved_at: string | null;
   approved_by: string | null;
   created_at: string;

@@ -141,6 +141,7 @@ const datasets = {
         private_equity_unrealized_value: "280720",
         root_reported_value: "586600",
         capital_call_2026_02_23: "14094.10",
+        import_counts: { discovered: 319, extracted: 312 },
       },
       approved_at: null,
       approved_by: null,
@@ -275,6 +276,7 @@ describe("BxWealthPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     expect(await screen.findByText("Dataset v3")).toBeInTheDocument();
     expect(screen.getAllByText("$280,720.00").length).toBeGreaterThan(0);
+    expect(screen.queryByText("import counts")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Approve dataset" }));
     await waitFor(() =>

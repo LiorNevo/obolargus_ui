@@ -303,16 +303,20 @@ export function ImportTab() {
             </div>
           </div>
           <dl className="bxw_stat_grid">
-            {Object.entries(detail.data.dataset.totals).map(([key, value]) => (
-              <div key={key}>
-                <dt>{key.replaceAll("_", " ")}</dt>
-                <dd>
-                  {key.includes("value") || key.includes("distribution") || key.includes("call")
-                    ? formatMoney(value)
-                    : value}
-                </dd>
-              </div>
-            ))}
+            {Object.entries(detail.data.dataset.totals)
+              .filter(([, value]) => typeof value !== "object" || value === null)
+              .map(([key, value]) => (
+                <div key={key}>
+                  <dt>{key.replaceAll("_", " ")}</dt>
+                  <dd>
+                    {key.includes("value") ||
+                    key.includes("distribution") ||
+                    key.includes("call")
+                      ? formatMoney(String(value))
+                      : String(value)}
+                  </dd>
+                </div>
+              ))}
           </dl>
           <h3>Exceptions</h3>
           <ExceptionList exceptions={detail.data.exceptions ?? []} />
