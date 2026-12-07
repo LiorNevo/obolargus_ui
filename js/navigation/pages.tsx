@@ -43,9 +43,9 @@ function suspense(element: ReactNode): ReactNode {
 /**
  * User-facing page registry for the financial workspace.
  *
- * The dashboard is the landing page. Data Load is available, while the
- * remaining areas render an honest "not yet available" placeholder until they
- * ship. The developer-only component test page is registered last with
+ * The dashboard is the landing page. Data Load, the semantic layer, calendars,
+ * automation, BX Wealth, and Morpheus are available; unshipped areas render an
+ * honest "not yet available" placeholder until they ship. The developer-only component test page is registered last with
  * `showInNavigation: false`, so it resolves by direct URL but never appears in
  * user navigation. A hidden `/dashboard` redirect keeps existing bookmarks
  * working. Visibility is explicit on every page; authentication enforcement is

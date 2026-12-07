@@ -12,7 +12,7 @@ A git submodule of the parent Obolargus repository.
 - Jest with `lx_client`'s type-stripping transformer and Testing Library
 - ESLint 10 flat config; Storybook 10 (`@storybook/react-webpack5`)
 - Build-time variables: `BASE_PATH` (default `/obolargus`),
-  `API_BASE_URL` (default `/obolargus/api`), `OBO_BUILD_ID`
+  `API_BASE_URL` (default `/obolargus/api`), `OBOLARGUS_BUILD_ID`
 
 ## Scripts
 
