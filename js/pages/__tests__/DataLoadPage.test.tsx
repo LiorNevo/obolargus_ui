@@ -1020,9 +1020,9 @@ describe("DataLoadPage identifier search", () => {
     );
     await user.click(screen.getByRole("button", { name: "Search" }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Every consulted source failed.",
-    );
+    expect(
+      (await screen.findAllByText(/Every consulted source failed/)).length,
+    ).toBeGreaterThan(0);
     expect(useDataLoadStore.getState().draft).toEqual(draftBefore);
     expect(useDataLoadStore.getState().lastReport).toBe(reportBefore);
     expect(

@@ -74,6 +74,14 @@ describe("DocumentImportSection", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows a history load error", async () => {
+    mocked.fetchImportSessions.mockRejectedValue(new Error("offline"));
+    renderWithQueryClient(<DocumentImportSection />);
+    expect(
+      await screen.findByText("The import history could not be loaded."),
+    ).toBeInTheDocument();
+  });
+
   it("uploads dropped files and reports failures", async () => {
     renderWithQueryClient(<DocumentImportSection />);
     await screen.findByText("Document import");

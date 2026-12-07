@@ -338,6 +338,10 @@ export function DocumentImportSection() {
           <h3>Import history</h3>
           {sessions.isLoading ? (
             <Skeleton height="8rem" />
+          ) : sessions.isError ? (
+            <p role="alert" className="document-import__error">
+              The import history could not be loaded.
+            </p>
           ) : sessions.data?.items.length ? (
             <Table
               tableKey="document-import-sessions"
