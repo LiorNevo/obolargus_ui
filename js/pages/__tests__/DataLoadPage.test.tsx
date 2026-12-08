@@ -256,6 +256,14 @@ function renderPage(initialEntry = "/data-load") {
   return renderWithQueryClient(<DataLoadPage />, { wrapper });
 }
 
+function renderMarketPage(initialEntry = "/data-load?tab=market") {
+  return renderPage(initialEntry);
+}
+
+async function openManualLoad(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole("button", { name: "Run manual load" }));
+}
+
 beforeEach(() => {
   useDataLoadStore.getState().reset();
   mocked.fetchIdentifierSearch.mockReset();
@@ -322,21 +330,43 @@ afterEach(async () => {
 });
 
 describe("DataLoadPage", () => {
-  it("renders the three first-class areas and the source catalog", async () => {
+  it("renders Documents first and the market review areas", async () => {
+    const user = userEvent.setup();
     renderPage();
     expect(screen.getByRole("heading", { name: "Data Load" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Load" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Documents" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("heading", { name: "Document import" })).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Market data" }));
+    expect(screen.getByRole("heading", { name: "Market data" })).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Sources" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "History" })).toBeInTheDocument();
     expect((await screen.findAllByText("Yahoo Finance")).length).toBeGreaterThan(0);
+    await openManualLoad(user);
+    expect(screen.getByRole("heading", { name: "Load" })).toBeInTheDocument();
+  });
+
+  it("opens Market data from a deep link", async () => {
+    renderMarketPage();
+    expect(screen.getByRole("tab", { name: "Market data" })).toHaveAttribute(
+      "aria-selected",
+      "true",
+    );
+    expect(screen.getByRole("heading", { name: "Market data" })).toBeInTheDocument();
   });
 
   it("validates before sending and sends exactly one load request", async () => {
     const user = userEvent.setup();
-    renderPage();
+    renderMarketPage();
+    await openManualLoad(user);
     await user.click(screen.getByRole("button", { name: "Load" }));
     expect(mocked.loadOnce).not.toHaveBeenCalled();
     expect(screen.getAllByRole("alert").length).toBeGreaterThan(0);
+    expect(
+      screen.getByRole("alert", { name: "There is a problem" }),
+    ).toHaveFocus();
 
     await user.type(
       screen.getByLabelText("Paste identifiers, one per line"),
@@ -350,7 +380,8 @@ describe("DataLoadPage", () => {
 
   it("loads a bare ticker typed into the text area", async () => {
     const user = userEvent.setup();
-    renderPage();
+    renderMarketPage();
+    await openManualLoad(user);
 
     await user.type(
       screen.getByLabelText("Paste identifiers, one per line"),
@@ -374,7 +405,7 @@ describe("DataLoadPage", () => {
   it("disables a source through the explicit confirmation", async () => {
     const user = userEvent.setup();
     mocked.toggleSource.mockResolvedValue({ changed: true });
-    renderPage();
+    renderMarketPage();
     const sources = await screen.findByRole("region", { name: "Sources" });
     await screen.findAllByText("Yahoo Finance");
     const sourceCalls = mocked.fetchSources.mock.calls.length;
@@ -394,7 +425,7 @@ describe("DataLoadPage", () => {
 
   it("shows a retryable history error instead of an empty list", async () => {
     mocked.fetchHistory.mockRejectedValueOnce(new Error("offline"));
-    renderPage();
+    renderMarketPage();
     expect(await screen.findByText(/History could not be fetched\. offline/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
@@ -408,7 +439,8 @@ describe("DataLoadPage", () => {
       identifierText: "TICKER:XNAS:AAPL",
       identifiers: [{ scheme: "TICKER:XNAS", value: "AAPL" }],
     });
-    renderPage();
+    renderMarketPage();
+    await openManualLoad(user);
     await user.click(screen.getByRole("button", { name: "Load" }));
     await waitFor(() =>
       expect(mocked.startLoadRange).toHaveBeenCalledTimes(1),
@@ -432,7 +464,8 @@ describe("DataLoadPage", () => {
       identifierText: "TICKER:XNAS:AAPL",
       identifiers: [{ scheme: "TICKER:XNAS", value: "AAPL" }],
     });
-    renderPage();
+    renderMarketPage();
+    await openManualLoad(user);
     await user.click(screen.getByRole("button", { name: "Load" }));
     expect(
       await screen.findByRole("heading", { name: "Run monitor" }),
@@ -512,7 +545,8 @@ describe("DataLoadPage", () => {
       identifierText: "TICKER:XNAS:AAPL",
       identifiers: [{ scheme: "TICKER:XNAS", value: "AAPL" }],
     });
-    renderPage();
+    renderMarketPage();
+    await openManualLoad(user);
     await user.click(screen.getByRole("button", { name: "Load" }));
 
     expect(
@@ -524,7 +558,7 @@ describe("DataLoadPage", () => {
   it("reports a failed source toggle without changing the catalog", async () => {
     const user = userEvent.setup();
     mocked.toggleSource.mockRejectedValueOnce(new Error("offline"));
-    renderPage();
+    renderMarketPage();
     const sources = await screen.findByRole("region", { name: "Sources" });
     await screen.findAllByText("Yahoo Finance");
     await user.click(within(sources).getByRole("button", { name: "Disable Yahoo Finance" }));
@@ -542,7 +576,7 @@ describe("DataLoadPage", () => {
       limit: 50,
       offset: 0,
     });
-    renderPage();
+    renderMarketPage();
     expect(await screen.findByText("1 entries")).toBeInTheDocument();
 
     mocked.fetchHistory.mockRejectedValueOnce(new Error("refresh offline"));
@@ -641,7 +675,7 @@ describe("DataLoadPage", () => {
       range: null,
       source_change: null,
     });
-    renderPage();
+    renderMarketPage();
     await user.click(await screen.findByRole("button", { name: "Open" }));
     await waitFor(() =>
       expect(mocked.fetchHistoryDetail).toHaveBeenCalledWith(
@@ -669,7 +703,7 @@ describe("DataLoadPage", () => {
       range: null,
       source_change: null,
     });
-    renderPage("/data-load?selected=entry-1");
+    renderMarketPage("/data-load?tab=market&selected=entry-1");
 
     await waitFor(() =>
       expect(mocked.fetchHistoryDetail).toHaveBeenCalledWith(
@@ -712,7 +746,7 @@ describe("DataLoadPage", () => {
 describe("DataLoadPage continuations", () => {
   it("refreshes history without losing the page", async () => {
     const user = userEvent.setup();
-    renderPage();
+    renderMarketPage();
     const history = await screen.findByRole("region", { name: "History" });
     const before = mocked.fetchHistory.mock.calls.length;
     await user.click(within(history).getByRole("button", { name: "Refresh" }));
@@ -778,7 +812,7 @@ describe("DataLoadPage continuations", () => {
       offset: 0,
     });
     mocked.fetchHistoryDetail.mockRejectedValueOnce(new Error("detail offline"));
-    renderPage();
+    renderMarketPage();
     await user.click(await screen.findByRole("button", { name: "Open" }));
     expect(
       await screen.findByText(/History detail failed: detail offline/),
@@ -853,7 +887,8 @@ describe("DataLoadPage identifier search", () => {
   it("adds a search result to the batch without changing unrelated draft fields", async () => {
     const user = userEvent.setup();
     mocked.fetchIdentifierSearch.mockResolvedValue(searchResponse());
-    renderPage();
+    renderMarketPage();
+    await openManualLoad(user);
     const before = useDataLoadStore.getState().draft;
 
     await runSearch(user);
@@ -904,7 +939,8 @@ describe("DataLoadPage identifier search", () => {
         ],
       }),
     );
-    renderPage();
+    renderMarketPage();
+    await openManualLoad(user);
 
     await runSearch(user);
     await expandSearchResult(user, "AAPL on XNYS, EQUITY");
@@ -922,7 +958,8 @@ describe("DataLoadPage identifier search", () => {
   it("enables creation from a new result and keeps the report across a later search", async () => {
     const user = userEvent.setup();
     mocked.fetchIdentifierSearch.mockResolvedValue(searchResponse());
-    renderPage();
+    renderMarketPage();
+    await openManualLoad(user);
 
     await runSearch(user);
     await expandSearchResult(user);
@@ -967,6 +1004,7 @@ describe("DataLoadPage identifier search", () => {
         ],
       }),
     );
+    await openManualLoad(user);
     const input = screen.getByLabelText("Search external identifiers");
     await user.clear(input);
     await user.type(input, "micro");
@@ -985,12 +1023,14 @@ describe("DataLoadPage identifier search", () => {
       identifiers: [{ scheme: "TICKER:XNAS", value: "AAPL" }],
       sourceId: "yahoo_finance",
     });
-    renderPage();
+    renderMarketPage();
+    await openManualLoad(user);
     await user.click(screen.getByRole("button", { name: "Load" }));
     expect(
       await screen.findByRole("region", { name: "Load report" }),
     ).toBeInTheDocument();
 
+    await openManualLoad(user);
     const draftBefore = useDataLoadStore.getState().draft;
     const reportBefore = useDataLoadStore.getState().lastReport;
 
@@ -1033,7 +1073,7 @@ describe("DataLoadPage identifier search", () => {
 
 describe("DataLoadPage accessibility", () => {
   it("has no serious axe violations on the idle page", async () => {
-    const { container } = renderPage();
+    const { container } = renderMarketPage();
     await screen.findByRole("heading", { name: "Sources" });
     await screen.findAllByText("Yahoo Finance");
     await screen.findByText("No entries match this page.");

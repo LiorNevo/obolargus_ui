@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { Checkbox } from "lx_client/js/components/Checkbox";
 import { Button } from "lx_client/js/components/Button";
 import { DatePicker } from "lx_client/js/components/DatePicker/DatePicker";
@@ -87,6 +87,23 @@ export function LoadForm({
   onChange,
   onSubmit,
 }: LoadFormProps) {
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const errorEntries = Object.entries(errors).flatMap(([field, messages]) =>
+    messages.map((message) => ({ field, message })),
+  );
+  const fieldIds: Record<string, string> = {
+    domain: "data-load-domain",
+    identifiers: "data-load-identifiers",
+    date: "data-load-date",
+    range: "data-load-range",
+    concurrency: "data-load-window",
+    source: "data-load-source",
+  };
+
+  useEffect(() => {
+    if (errorEntries.length > 0) summaryRef.current?.focus();
+  }, [errorEntries.length]);
+
   const selectableSources = sources.filter(
     (source) => source.enabled && source.selectable_for_domain,
   );
@@ -105,6 +122,26 @@ export function LoadForm({
       }}
     >
       <h2>Load</h2>
+      {errorEntries.length > 0 ? (
+        <div
+          ref={summaryRef}
+          tabIndex={-1}
+          role="alert"
+          aria-labelledby="data-load-error-title"
+          className="obolargus_form_error_summary"
+        >
+          <h3 id="data-load-error-title">There is a problem</h3>
+          <ul>
+            {errorEntries.map(({ field, message }) => (
+              <li key={`${field}:${message}`}>
+                <a href={`#${fieldIds[field] ?? "data-load-identifiers"}`}>
+                  {message}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       <div className="obolargus_form_field">
         <span id="data-load-domain-label" className="obolargus_form_label">
           Data domain

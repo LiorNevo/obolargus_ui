@@ -162,6 +162,9 @@ describe("DocumentImportSection", () => {
   it("saves the watched source and starts a scan", async () => {
     renderWithQueryClient(<DocumentImportSection />);
     await screen.findByText("Document import");
+    fireEvent.click(
+      screen.getByRole("button", { name: "Advanced source settings" }),
+    );
     fireEvent.change(screen.getByLabelText("Watched folder"), {
       target: { value: "/tmp/imports" },
     });
@@ -204,6 +207,8 @@ describe("DocumentImportSection", () => {
     renderWithQueryClient(<DocumentImportSection />);
     await screen.findByText("review");
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    const filesTab = await screen.findByRole("tab", { name: /Files/ });
+    fireEvent.click(filesTab);
     await screen.findByText("schwab.csv");
     fireEvent.click(screen.getByRole("button", { name: "Download" }));
     await waitFor(() =>
@@ -213,6 +218,34 @@ describe("DocumentImportSection", () => {
       ),
     );
     expect(createObjectURL).toHaveBeenCalled();
+  });
+
+  it("disables commit when blocking exceptions remain", async () => {
+    mocked.fetchImportPreview.mockResolvedValueOnce({
+      ...previewFixture,
+      can_commit: false,
+      exceptions: [
+        {
+          id: "exception-1",
+          file_id: "file-1",
+          document_id: null,
+          record_id: null,
+          kind: "parse_error",
+          severity: "blocking",
+          message: "A required account column is missing.",
+          status: "open",
+        },
+      ],
+    });
+    renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("review");
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    expect(
+      await screen.findByRole("button", { name: "Commit import" }),
+    ).toBeDisabled();
+    expect(
+      screen.getByText(/blocking exception\(s\) must be resolved/),
+    ).toBeInTheDocument();
   });
 
   it("has no accessibility violations", async () => {

@@ -1,4 +1,4 @@
-import React, { memo, useMemo } from "react";
+import React, { memo, useEffect, useMemo, useState } from "react";
 import Loading from "lx_client/js/components/Loading";
 import { Button } from "lx_client/js/components/Button";
 import { Table } from "lx_client/js/components/Table";
@@ -18,6 +18,28 @@ export interface HistoryPanelProps {
   onRefresh: () => void;
 }
 
+function useIsMobileViewport(): boolean {
+  const [mobile, setMobile] = useState(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return false;
+    }
+    return window.matchMedia("(max-width: 767px)").matches;
+  });
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return undefined;
+    }
+    const media = window.matchMedia("(max-width: 767px)");
+    const onChange = (event: MediaQueryListEvent) => setMobile(event.matches);
+    setMobile(media.matches);
+    media.addEventListener?.("change", onChange);
+    return () => media.removeEventListener?.("change", onChange);
+  }, []);
+
+  return mobile;
+}
+
 /** Newest-first history table with header filters and row grouping. */
 export const HistoryPanel = memo(function HistoryPanel({
   page,
@@ -33,7 +55,7 @@ export const HistoryPanel = memo(function HistoryPanel({
   const limit = page?.limit ?? 50;
   const total = page?.total ?? 0;
   const pages = Math.max(1, Math.ceil(total / limit));
-  const tableKey = `data-load-history-page-${pageNumber}`;
+  const tableKey = "data-load-history-v2";
   const rows = useMemo(
     () => historyRows(page?.entries ?? []),
     [page?.entries],
@@ -47,7 +69,17 @@ export const HistoryPanel = memo(function HistoryPanel({
         header: "Run / change ID",
       },
       { id: "type", accessorKey: "type", header: "Type" },
-      { id: "started", accessorKey: "started", header: "Started" },
+      {
+        id: "started",
+        accessorKey: "started",
+        header: "Started",
+        cell: ({ row }) => (
+          <span className="obolargus_history_started">
+            <span>{row.original.started}</span>
+            <code>{row.original.shortEntryId}</code>
+          </span>
+        ),
+      },
       { id: "dateRange", accessorKey: "dateRange", header: "Date range" },
       { id: "domain", accessorKey: "domain", header: "Domain" },
       { id: "source", accessorKey: "source", header: "Source" },
@@ -77,6 +109,8 @@ export const HistoryPanel = memo(function HistoryPanel({
     [onSelect],
   );
 
+  const mobile = useIsMobileViewport();
+
   return (
     <section aria-label="History">
       <h2>History</h2>
@@ -104,8 +138,18 @@ export const HistoryPanel = memo(function HistoryPanel({
             loading
             skeletonRows={6}
             enableFiltering
-            enableGrouping
+            enableGrouping={false}
             enablePagination={false}
+            initialState={{
+              columnVisibility: {
+                entryId: false,
+                requested: false,
+                unique: false,
+                attempted: false,
+                dates: false,
+                actor: false,
+              },
+            }}
           />
         </div>
       ) : page && page.entries.length === 0 ? (
@@ -113,14 +157,55 @@ export const HistoryPanel = memo(function HistoryPanel({
       ) : page ? (
         <>
           <p>{total} entries</p>
-          <Table
-            tableKey={tableKey}
-            columns={columns}
-            data={rows}
-            enableFiltering
-            enableGrouping
-            enablePagination={false}
-          />
+          {mobile ? (
+            <ul className="obolargus_history_cards" aria-label="History cards">
+              {rows.map((row) => (
+                <li key={row.entryId} className="obolargus_history_card">
+                  <div className="obolargus_history_card_header">
+                    <span>{row.type}</span>
+                    <span>{row.started}</span>
+                  </div>
+                  <dl className="obolargus_history_card_fields">
+                    <dt>Domain</dt>
+                    <dd>{row.domain}</dd>
+                    <dt>Source</dt>
+                    <dd>{row.source}</dd>
+                    <dt>Status</dt>
+                    <dd>{row.status}</dd>
+                    <dt>Loaded / failures</dt>
+                    <dd>
+                      {row.loaded} / {row.failures}
+                    </dd>
+                  </dl>
+                  <Button
+                    type="button"
+                    onClick={() => onSelect(row.entryId)}
+                  >
+                    Open
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Table
+              tableKey={tableKey}
+              columns={columns}
+              data={rows}
+              enableFiltering
+              enableGrouping={false}
+              enablePagination={false}
+              initialState={{
+                columnVisibility: {
+                  entryId: false,
+                  requested: false,
+                  unique: false,
+                  attempted: false,
+                  dates: false,
+                  actor: false,
+                },
+              }}
+            />
+          )}
           <nav aria-label="History pages">
             <Button
               type="button"

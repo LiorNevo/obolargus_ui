@@ -71,7 +71,7 @@ const mocked = api as jest.Mocked<typeof api>;
 
 function renderPage() {
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <MemoryRouter initialEntries={["/data-load"]}>{children}</MemoryRouter>
+    <MemoryRouter initialEntries={["/data-load?tab=market"]}>{children}</MemoryRouter>
   );
   return renderWithQueryClient(<DataLoadPage />, { wrapper });
 }
@@ -119,19 +119,20 @@ beforeEach(() => {
 afterEach(() => jest.clearAllMocks());
 
 describe("DataLoadPage render isolation", () => {
-  it("does not re-render the source table when the date changes", async () => {
+  it("does not re-render the history table when the draft date changes", async () => {
     const user = userEvent.setup();
     renderPage();
 
-    const sources = await screen.findByRole("region", { name: "Sources" });
+    const history = await screen.findByRole("region", { name: "History" });
     await waitFor(() =>
       expect(
-        within(sources).getByRole("button", { name: "Refresh" }),
+        within(history).getByRole("button", { name: "Refresh" }),
       ).toBeEnabled(),
     );
     const before = tableRenders();
     expect(before).toBeGreaterThan(0);
 
+    await user.click(screen.getByRole("button", { name: "Run manual load" }));
     await user.click(
       screen.getByRole("button", { name: /As-of date \(UTC\)/ }),
     );

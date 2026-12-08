@@ -60,6 +60,7 @@ const ICONS = [
   "login",
   "logout",
   "map",
+  "menu",
   "monitor_heart",
   "more_vert",
   "notifications",

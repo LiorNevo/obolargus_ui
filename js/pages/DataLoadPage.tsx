@@ -12,11 +12,13 @@ import Loading from "lx_client/js/components/Loading";
 import { Button } from "lx_client/js/components/Button";
 import { ConfirmDialog } from "lx_client/js/components/ConfirmDialog";
 import { Skeleton } from "lx_client/js/components/Skeleton";
+import { Select } from "lx_client/js/components/Select";
+import { Input } from "lx_client/js/components/Input";
+import TabPanel from "lx_client/js/components/TabPanel";
 import type {
   DomainEntry,
   HistoryFiltersValue,
   LoadReport as LoadReportType,
-  ParsedIdentifier,
   RangeProgress,
   RangeReport as RangeReportType,
   SourceCatalogEntry,
@@ -36,6 +38,7 @@ import {
   useHistoryQuery,
   useSourcesQuery,
 } from "../query/dataLoadQueries";
+import { useImportSessionsQuery } from "../query/importQueries";
 import { useRangeProgressQuery } from "../query/progressQueries";
 import {
   useLoadOnceMutation,
@@ -48,15 +51,13 @@ import {
   invalidateAfterProgressTerminal,
 } from "../query/invalidation";
 import { normalizeHistoryFilters, queryKeys } from "../query/keys";
-import { IdentifierBatchInput } from "./data-load/IdentifierBatchInput";
-import { IdentifierSearch } from "./data-load/IdentifierSearch";
-import { appendIdentifiersToDraft } from "./data-load/searchSelection";
-import { LoadForm, validateDraft } from "./data-load/LoadForm";
 import { LoadReport } from "./data-load/LoadReport";
 import { RangeReport } from "./data-load/RangeReport";
-import { SourceCatalog } from "./data-load/SourceCatalog";
+import { validateDraft } from "./data-load/LoadForm";
+import { SourceSummary } from "./data-load/SourceSummary";
 import { HistoryPanel } from "./data-load/HistoryPanel";
-import { HistoryDetail } from "./data-load/HistoryDetail";
+import { RunDetailModal } from "./data-load/RunDetailModal";
+import { ManualLoadModal } from "./data-load/ManualLoadModal";
 import { rangeReportFromDetail } from "./data-load/reportFromDetail";
 import { DocumentImportSection } from "./data-load/imports/DocumentImportSection";
 import "./data-load/data-load.css";
@@ -78,6 +79,8 @@ const FALLBACK_DOMAINS: DomainEntry[] = [
 
 const TERMINAL_PROGRESS_STATUSES: ReadonlySet<RangeProgress["status"]> =
   new Set(["complete", "partial", "failed"]);
+
+type DataLoadTab = "documents" | "market";
 
 function newGroupId(): string {
   const cryptoApi = globalThis.crypto;
@@ -116,89 +119,27 @@ function filtersFromSearch(params: URLSearchParams): HistoryFiltersValue {
   };
 }
 
-interface LoadPanelProps {
-  domains: DomainEntry[];
-  sources: SourceCatalogEntry[];
-  errors: Record<string, string[]>;
-  running: boolean;
-  catalogError: string | null;
-  domainsLoading: boolean;
-  catalogLoading: boolean;
-  onSubmit: () => void;
+function tabFromSearch(params: URLSearchParams): DataLoadTab {
+  return params.get("tab") === "market" ? "market" : "documents";
 }
 
-/**
- * Draft-backed load panel. Subscribing to the draft here keeps date and
- * identifier edits local: the page shell and the data tables do not re-render.
- */
-function LoadPanel({
-  domains,
-  sources,
-  errors,
-  running,
-  catalogError,
-  domainsLoading,
-  catalogLoading,
-  onSubmit,
-}: LoadPanelProps) {
-  const draft = useDataLoadStore((state) => state.draft);
-  const setDraft = useDataLoadStore((state) => state.setDraft);
-  const handleIdentifierChange = useCallback(
-    (text: string, identifiers: ParsedIdentifier[]) => {
-      setDraft({ identifierText: text, identifiers });
-    },
-    [setDraft],
-  );
-  const handleAddIdentifiers = useCallback(
-    (additions: ParsedIdentifier[]) => {
-      const current = useDataLoadStore.getState().draft;
-      const result = appendIdentifiersToDraft(current, additions);
-      setDraft({
-        identifierText: result.text,
-        identifiers: result.identifiers,
-      });
-      return { added: result.added.length, skipped: result.skipped };
-    },
-    [setDraft],
-  );
-  const handleToggleCreateMissing = useCallback(
-    (checked: boolean) => setDraft({ createMissingAssets: checked }),
-    [setDraft],
-  );
-
+function failureCount(entry: {
+  rejected: number;
+  source_unavailable: number;
+  rate_limited: number;
+  storage_failure: number;
+}): number {
   return (
-    <div className="obolargus_panel obolargus_load_panel">
-      <IdentifierSearch
-        draft={draft}
-        sources={sources}
-        onAddIdentifiers={handleAddIdentifiers}
-        onToggleCreateMissing={handleToggleCreateMissing}
-      />
-      <IdentifierBatchInput
-        text={draft.identifierText}
-        identifiers={draft.identifiers}
-        errors={errors.identifiers}
-        onChange={handleIdentifierChange}
-      />
-      <LoadForm
-        draft={draft}
-        domains={domains}
-        sources={sources}
-        errors={errors}
-        running={running}
-        catalogError={catalogError}
-        domainsLoading={domainsLoading}
-        catalogLoading={catalogLoading}
-        onChange={setDraft}
-        onSubmit={onSubmit}
-      />
-    </div>
+    entry.rejected +
+    entry.source_unavailable +
+    entry.rate_limited +
+    entry.storage_failure
   );
 }
 
 /**
- * Data Load page: compose a load, inspect the report, control sources, and
- * browse durable history.
+ * Data Load page: document import first, scheduled market-data review second,
+ * and manual market-data loading as an explicit secondary task.
  */
 export function DataLoadPage() {
   usePageTitle("Data Load");
@@ -208,6 +149,8 @@ export function DataLoadPage() {
     () => filtersFromSearch(searchParams),
     [searchParams],
   );
+  const activeTab = tabFromSearch(searchParams);
+  const selectedSessionId = searchParams.get("session");
 
   const domain = useDataLoadStore((state) => state.draft.domain);
   const lastReport = useDataLoadStore((state) => state.lastReport);
@@ -218,6 +161,7 @@ export function DataLoadPage() {
 
   const domainsQuery = useDomainsQuery();
   const sourcesQuery = useSourcesQuery(domain);
+  const importSessionsQuery = useImportSessionsQuery();
   const historyPageNumber = filters.page ?? 1;
   const historyQuery = useHistoryQuery(
     filters,
@@ -253,6 +197,7 @@ export function DataLoadPage() {
   const [sourceMessage, setSourceMessage] = useState<string | null>(null);
   const [returnNotice, setReturnNotice] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
+  const [manualLoadOpen, setManualLoadOpen] = useState(false);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const restoredNoticeRef = useRef(false);
   const terminalHandledRef = useRef<string | null>(null);
@@ -291,6 +236,15 @@ export function DataLoadPage() {
     historyQuery,
     detailQuery,
   ].some((query) => query.isFetching && query.data !== undefined);
+
+  const pendingImports =
+    importSessionsQuery.data?.items.filter(
+      (session) =>
+        session.status === "review" || session.status === "partial",
+    ).length ?? 0;
+  const latestRun = historyPage?.entries.find(
+    (entry) => entry.entry_type !== "source_change",
+  );
 
   const monitorActive = running || Boolean(inFlightRange);
   useEffect(() => {
@@ -347,6 +301,7 @@ export function DataLoadPage() {
         (current) => {
           const next = new URLSearchParams(current);
           next.set("selected", groupId);
+          next.set("tab", "market");
           return next;
         },
         { replace: true },
@@ -404,6 +359,32 @@ export function DataLoadPage() {
       }
       if (!("page" in patch) && !("selected" in patch)) {
         next.set("page", "1");
+      }
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const handleTabSelect = useCallback(
+    (index: number) => {
+      const next = new URLSearchParams(searchParams);
+      if (index === 1) {
+        next.set("tab", "market");
+      } else {
+        next.delete("tab");
+      }
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const handleSelectSession = useCallback(
+    (sessionId: string | null) => {
+      const next = new URLSearchParams(searchParams);
+      if (sessionId) {
+        next.set("session", sessionId);
+      } else {
+        next.delete("session");
       }
       setSearchParams(next, { replace: true });
     },
@@ -544,22 +525,20 @@ export function DataLoadPage() {
           : "This run is not active on the server (for example after a restart). Dismissed it locally.",
       );
       setInFlightRange(null);
-      setRestoredDetailId(null);
-      void historyQuery.refetch();
     } catch (error) {
       setRequestError(requestMessage(error));
     } finally {
       setStopping(false);
     }
-  }, [
-    historyQuery,
-    inFlightRange,
-    setInFlightRange,
-    stopRangeLoadMutation,
-  ]);
+  }, [inFlightRange, stopRangeLoadMutation, setInFlightRange]);
 
   const handleReset = useCallback(() => {
     setResetConfirmOpen(true);
+  }, []);
+
+  const openManualLoad = useCallback(() => {
+    setRequestError(null);
+    setManualLoadOpen(true);
   }, []);
 
   const report = lastReport?.report ?? null;
@@ -567,17 +546,28 @@ export function DataLoadPage() {
   return (
     <div className="obolargus_data_load_page">
       <header className="obolargus_page_header">
-        <h1>Data Load</h1>
-        <p>
-          Load market/reference data on demand from a configured upstream source.
-          Every run is recorded in the system of record.
-        </p>
+        <div className="obolargus_page_header_text">
+          <h1>Data Load</h1>
+          <p>
+            Import documents and review scheduled market-data runs. Manual
+            market-data loads are available when needed.
+          </p>
+        </div>
+        <div className="obolargus_page_header_actions">
+          <span className="obolargus_status_chip">
+            {online ? "Online" : "Offline"}
+          </span>
+          {pendingImports > 0 ? (
+            <span className="obolargus_status_chip">
+              {pendingImports} import(s) awaiting review
+            </span>
+          ) : null}
+          <Button type="button" variant="ghost" onClick={handleReset}>
+            Reset draft and report
+          </Button>
+        </div>
       </header>
-      <DocumentImportSection />
-      <div className="obolargus_read_status_row">
-        <LastUpdatedLabel queryKey={queryKeys.dataLoad.domains()} />
-        <LastUpdatedLabel queryKey={queryKeys.dataLoad.sources(domain)} />
-      </div>
+
       <div className="obolargus_status_region" aria-live="polite" role="status">
         {running || inFlightRange ? `Running… ${elapsed}s` : null}
         {progress
@@ -592,171 +582,260 @@ export function DataLoadPage() {
         {returnNotice}
         {sourceMessage}
       </div>
-      {requestError && (
+
+      {requestError && !manualLoadOpen ? (
         <div className="obolargus_alert" role="alert">
           <p>Load failed: {requestError}</p>
           <Button type="button" onClick={submit}>
             Retry
           </Button>
         </div>
-      )}
+      ) : null}
 
-      <div className="obolargus_data_load_grid">
-        <LoadPanel
-          domains={domains}
-          sources={sources}
-          errors={validationErrors}
-          running={running || Boolean(inFlightRange)}
-          catalogError={catalogError}
-          domainsLoading={domainsLoading}
-          catalogLoading={catalogLoading}
-          onSubmit={submit}
-        />
+      <TabPanel
+        ariaLabel="Data Load views"
+        className="obolargus_data_load_tabs"
+        tabs={[
+          { id: "documents", header: "Documents" },
+          { id: "market", header: "Market data" },
+        ]}
+        selected={activeTab === "documents" ? 0 : 1}
+        onSelect={handleTabSelect}
+        content={
+          activeTab === "documents" ? (
+            <DocumentImportSection
+              selectedSessionId={selectedSessionId}
+              onSelectSession={handleSelectSession}
+            />
+          ) : (
+            <div className="obolargus_market_tab">
+              <div className="obolargus_market_toolbar">
+                <div>
+                  <h2>Market data</h2>
+                  <p>
+                    Scheduled loads and run history. Manual loads are
+                    exceptional.
+                  </p>
+                </div>
+                <Button type="button" variant="secondary" onClick={openManualLoad}>
+                  Run manual load
+                </Button>
+              </div>
 
-        <div className="obolargus_panel obolargus_sources_panel">
-          <SourceCatalog
-            sources={sources}
-            busySourceId={busySourceId}
-            loading={catalogLoading}
-            refreshing={catalogRefreshing}
-            onRefresh={handleSourceRefresh}
-            onToggle={onToggle}
-          />
-        </div>
-      </div>
+              <div className="obolargus_market_grid">
+                <div className="obolargus_panel">
+                  <h2>Recent activity</h2>
+                  {latestRun ? (
+                    <dl className="obolargus_report_summary">
+                      <dt>Status</dt>
+                      <dd>{latestRun.status}</dd>
+                      <dt>Started</dt>
+                      <dd>{latestRun.started_at}</dd>
+                      <dt>Domain</dt>
+                      <dd>{latestRun.data_domain ?? "—"}</dd>
+                      <dt>Loaded</dt>
+                      <dd>{latestRun.loaded}</dd>
+                      <dt>Failures</dt>
+                      <dd>{failureCount(latestRun)}</dd>
+                    </dl>
+                  ) : (
+                    <p>No scheduled runs yet.</p>
+                  )}
+                </div>
+                <div className="obolargus_panel obolargus_sources_panel">
+                  <SourceSummary
+                    sources={sources}
+                    busySourceId={busySourceId}
+                    loading={catalogLoading}
+                    refreshing={catalogRefreshing}
+                    onRefresh={handleSourceRefresh}
+                    onToggle={onToggle}
+                  />
+                </div>
+              </div>
 
-      {inFlightRange ? (
-        <div
-          className="obolargus_panel obolargus_report_panel obolargus_run_monitor"
-          aria-busy="true"
-        >
-          <h2>Run monitor</h2>
-          <dl className="obolargus_report_summary">
-            <dt>Group ID</dt>
-            <dd>{inFlightRange.groupId}</dd>
-            <dt>Range</dt>
-            <dd>
-              {inFlightRange.from} to {inFlightRange.to}
-            </dd>
-            <dt>Status</dt>
-            <dd>{progress?.status ?? "starting"}</dd>
-            <dt>Dates completed</dt>
-            <dd>
-              {progress?.dates_completed ?? 0} /{" "}
-              {progress?.dates_requested ?? "?"}
-            </dd>
-            <dt>Dates failed</dt>
-            <dd>{progress?.dates_failed ?? 0}</dd>
-            <dt>Dates with loads</dt>
-            <dd>{progress?.dates_with_loads ?? 0}</dd>
-            <dt>Fully closed dates / closed lines</dt>
-            <dd>
-              {progress?.dates_fully_closed ?? 0} /{" "}
-              {progress?.calendar_closed ?? 0}
-            </dd>
-            <dt>Started</dt>
-            <dd>{inFlightRange.startedAt}</dd>
-            <dt>Last update</dt>
-            <dd>{progress?.updated_at ?? "waiting for the first date"}</dd>
-            <dt>Elapsed</dt>
-            <dd>{elapsed}s</dd>
-          </dl>
-          <p className="obolargus_form_note">
-            Polling every 2 seconds. The run continues on the server if you
-            leave this page.
-          </p>
-          <p className="obolargus_form_note">
-            If the services were restarted, this run is no longer active. Use
-            Stop run to dismiss it.
-          </p>
-          {progress && !online ? (
-            <p className="obolargus_form_note">
-              Last known progress — not live.
-            </p>
-          ) : null}
-          <div className="obolargus_form_actions">
-            <Button
-              type="button"
-              variant="danger"
-              onClick={handleStopRange}
-              disabled={stopping}
-            >
-              {stopping ? "Stopping…" : "Stop run"}
-            </Button>
-          </div>
-        </div>
-      ) : running ? (
-        <div
-          className="obolargus_panel obolargus_report_panel obolargus_loading_block"
-          aria-busy="true"
-        >
-          <Loading compact label={`Loading report… ${elapsed}s`} />
-          <Skeleton width="30%" height="1.5rem" />
-          <Skeleton lines={6} height="0.9rem" />
-          <Skeleton height="9rem" />
-        </div>
-      ) : (
-        report && (
-          <div className="obolargus_panel obolargus_report_panel">
-            {isRangeReport(report) ? (
-              <RangeReport report={report} />
-            ) : (
-              <LoadReport report={report} />
-            )}
-            {lastReport && (
-              <p className="obolargus_form_note">
-                Report completed at {lastReport.completedAt}.
-              </p>
-            )}
-          </div>
-        )
-      )}
+              {inFlightRange ? (
+                <div
+                  className="obolargus_panel obolargus_report_panel obolargus_run_monitor"
+                  aria-busy="true"
+                >
+                  <h2>Run monitor</h2>
+                  <dl className="obolargus_report_summary">
+                    <dt>Group ID</dt>
+                    <dd>{inFlightRange.groupId}</dd>
+                    <dt>Range</dt>
+                    <dd>
+                      {inFlightRange.from} to {inFlightRange.to}
+                    </dd>
+                    <dt>Status</dt>
+                    <dd>{progress?.status ?? "starting"}</dd>
+                    <dt>Dates completed</dt>
+                    <dd>
+                      {progress?.dates_completed ?? 0} /{" "}
+                      {progress?.dates_requested ?? "?"}
+                    </dd>
+                    <dt>Dates failed</dt>
+                    <dd>{progress?.dates_failed ?? 0}</dd>
+                    <dt>Dates with loads</dt>
+                    <dd>{progress?.dates_with_loads ?? 0}</dd>
+                    <dt>Fully closed dates / closed lines</dt>
+                    <dd>
+                      {progress?.dates_fully_closed ?? 0} /{" "}
+                      {progress?.calendar_closed ?? 0}
+                    </dd>
+                    <dt>Started</dt>
+                    <dd>{inFlightRange.startedAt}</dd>
+                    <dt>Last update</dt>
+                    <dd>{progress?.updated_at ?? "waiting for the first date"}</dd>
+                    <dt>Elapsed</dt>
+                    <dd>{elapsed}s</dd>
+                  </dl>
+                  <p className="obolargus_form_note">
+                    Polling every 2 seconds. The run continues on the server if
+                    you leave this page.
+                  </p>
+                  <p className="obolargus_form_note">
+                    If the services were restarted, this run is no longer
+                    active. Use Stop run to dismiss it.
+                  </p>
+                  {progress && !online ? (
+                    <p className="obolargus_form_note">
+                      Last known progress — not live.
+                    </p>
+                  ) : null}
+                  <div className="obolargus_form_actions">
+                    <Button
+                      type="button"
+                      variant="danger"
+                      onClick={handleStopRange}
+                      disabled={stopping}
+                    >
+                      {stopping ? "Stopping…" : "Stop run"}
+                    </Button>
+                  </div>
+                </div>
+              ) : running ? (
+                <div
+                  className="obolargus_panel obolargus_report_panel obolargus_loading_block"
+                  aria-busy="true"
+                >
+                  <Loading compact label={`Loading report… ${elapsed}s`} />
+                  <Skeleton width="30%" height="1.5rem" />
+                  <Skeleton lines={6} height="0.9rem" />
+                  <Skeleton height="9rem" />
+                </div>
+              ) : report ? (
+                <div className="obolargus_panel obolargus_report_panel">
+                  {isRangeReport(report) ? (
+                    <RangeReport report={report} />
+                  ) : (
+                    <LoadReport report={report} />
+                  )}
+                  {lastReport && (
+                    <p className="obolargus_form_note">
+                      Report completed at {lastReport.completedAt}.
+                    </p>
+                  )}
+                </div>
+              ) : null}
 
-      <section className="obolargus_panel obolargus_history_panel" aria-label="History area">
-        <LastUpdatedLabel queryKey={historyKey} />
-        <HistoryPanel
-          page={historyPage}
-          filters={filters}
-          loading={historyLoading}
-          refreshing={historyRefreshing}
-          error={historyError}
-          onSelect={handleSelectHistory}
-          onPage={handleHistoryPage}
-          onRefresh={handleHistoryRefresh}
-        />
-        {detailError && <p role="alert">History detail failed: {detailError}</p>}
-        {detailLoading && !detail && (
-          <div
-            className="obolargus_history_detail obolargus_loading_block"
-            aria-busy="true"
-          >
-            <Loading compact label="Loading history detail..." />
-            <Skeleton width="35%" height="1.25rem" />
-            <Skeleton lines={4} />
-          </div>
-        )}
-        {detail && (
-          <div className="obolargus_history_detail">
-            <LastUpdatedLabel queryKey={detailKey} />
-            <HistoryDetail detail={detail} />
-            <div className="obolargus_form_actions">
-              <Button type="button" onClick={handleCloseDetail}>
-                Close detail
-              </Button>
+              <div className="obolargus_panel obolargus_history_panel">
+                <LastUpdatedLabel queryKey={historyKey} />
+                <div className="obolargus_history_filters" aria-label="History filters">
+                  <Select
+                    id="history-type"
+                    label="Type"
+                    value={filters.entry_type ?? ""}
+                    onChange={(value) =>
+                      updateFilters({ entry_type: value || undefined, page: 1 })
+                    }
+                    options={[
+                      { value: "", label: "All types" },
+                      { value: "load_run", label: "Load run" },
+                      { value: "range_run", label: "Range run" },
+                      { value: "source_change", label: "Configuration change" },
+                    ]}
+                  />
+                  <Select
+                    id="history-domain"
+                    label="Domain"
+                    value={filters.domain ?? ""}
+                    onChange={(value) =>
+                      updateFilters({ domain: value || undefined, page: 1 })
+                    }
+                    options={[
+                      { value: "", label: "All domains" },
+                      { value: "market_data", label: "Market data" },
+                      { value: "holdings", label: "Holdings" },
+                    ]}
+                  />
+                  <Select
+                    id="history-status"
+                    label="Status"
+                    value={filters.status ?? ""}
+                    onChange={(value) =>
+                      updateFilters({ status: value || undefined, page: 1 })
+                    }
+                    options={[
+                      { value: "", label: "All statuses" },
+                      { value: "complete", label: "Complete" },
+                      { value: "partial", label: "Partial" },
+                      { value: "failed", label: "Failed" },
+                      { value: "running", label: "Running" },
+                      { value: "source_enabled", label: "Source enabled" },
+                      { value: "source_disabled", label: "Source disabled" },
+                    ]}
+                  />
+                  <Input
+                    id="history-from"
+                    label="From"
+                    type="date"
+                    value={filters.from ?? ""}
+                    onChange={(value) =>
+                      updateFilters({ from: value || undefined, page: 1 })
+                    }
+                  />
+                  <Input
+                    id="history-to"
+                    label="To"
+                    type="date"
+                    value={filters.to ?? ""}
+                    onChange={(value) =>
+                      updateFilters({ to: value || undefined, page: 1 })
+                    }
+                  />
+                  <Button
+                    type="button"
+                    onClick={() =>
+                      updateFilters({
+                        from: undefined,
+                        to: undefined,
+                        domain: undefined,
+                        status: undefined,
+                        entry_type: undefined,
+                        page: 1,
+                      })
+                    }
+                  >
+                    Clear filters
+                  </Button>
+                </div>
+                <HistoryPanel
+                  page={historyPage}
+                  filters={filters}
+                  loading={historyLoading}
+                  refreshing={historyRefreshing}
+                  error={historyError}
+                  onSelect={handleSelectHistory}
+                  onPage={handleHistoryPage}
+                  onRefresh={handleHistoryRefresh}
+                />
+              </div>
             </div>
-          </div>
-        )}
-      </section>
+          )
+        }
+      />
 
-      <div className="obolargus_page_actions">
-        <Button
-          type="button"
-          variant="danger"
-          onClick={handleReset}
-        >
-          Reset draft and report
-        </Button>
-      </div>
       <ConfirmDialog
         open={resetConfirmOpen}
         title="Reset draft?"
@@ -769,6 +848,34 @@ export function DataLoadPage() {
           reset();
         }}
       />
+
+      <ManualLoadModal
+        open={manualLoadOpen}
+        onClose={() => setManualLoadOpen(false)}
+        domains={domains}
+        sources={sources}
+        errors={validationErrors}
+        running={running}
+        elapsed={elapsed}
+        catalogError={catalogError}
+        domainsLoading={domainsLoading}
+        catalogLoading={catalogLoading}
+        requestError={requestError}
+        onSubmit={submit}
+      />
+
+      <RunDetailModal
+        open={Boolean(detailEntryId)}
+        loading={detailLoading}
+        error={detailError}
+        detail={detail}
+        onClose={handleCloseDetail}
+      />
+      {detail ? (
+        <span className="lx_client_visually_hidden">
+          <LastUpdatedLabel queryKey={detailKey} />
+        </span>
+      ) : null}
     </div>
   );
 }

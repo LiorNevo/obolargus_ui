@@ -66,11 +66,32 @@ export function AppLayout({ navigation }: AppLayoutProps) {
   const primaryNavigation = navigation.filter(
     (entry) => entry.availability === "available",
   );
+  const groupDefinitions = [
+    {
+      id: "data",
+      label: "Data",
+      ids: ["data-load", "semantic-layer", "calendars"],
+    },
+    {
+      id: "automation",
+      label: "Automation",
+      ids: ["automation", "automation-runs"],
+    },
+  ];
+  const navigationGroups = groupDefinitions
+    .map((group) => ({
+      id: group.id,
+      label: group.label,
+      entries: primaryNavigation.filter((entry) => group.ids.includes(entry.id)),
+    }))
+    .filter((group) => group.entries.length > 0);
+
   return (
     <MorpheusHost>
       <AppShell
         productName="Obolargus"
         navigation={primaryNavigation}
+        navigationGroups={navigationGroups}
         actions={<MorpheusHeaderAction />}
         settingsContent={<UserSettings />}
       >

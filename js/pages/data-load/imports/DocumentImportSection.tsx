@@ -4,6 +4,7 @@ import { Button } from "lx_client/js/components/Button";
 import { Select } from "lx_client/js/components/Select";
 import { Skeleton } from "lx_client/js/components/Skeleton";
 import { Table } from "lx_client/js/components/Table";
+import TabPanel from "lx_client/js/components/TabPanel";
 import type { TableColumnDef } from "lx_client/js/components/Table";
 import {
   useCommitImportMutation,
@@ -52,8 +53,19 @@ function filePicker(onFiles: (files: File[]) => void) {
   input.click();
 }
 
+/** Optional URL-backed session selection. */
+export interface DocumentImportSectionProps {
+  /** Session selected by the page (for example `?session=`). */
+  selectedSessionId?: string | null;
+  /** Called when a session is selected or cleared. */
+  onSelectSession?: (sessionId: string | null) => void;
+}
+
 /** Document-import section hosted by the existing Data Load page. */
-export function DocumentImportSection() {
+export function DocumentImportSection({
+  selectedSessionId,
+  onSelectSession,
+}: DocumentImportSectionProps = {}) {
   const sessions = useImportSessionsQuery();
   const adapters = useImportAdaptersQuery();
   const createSession = useCreateImportSessionMutation();
@@ -62,10 +74,18 @@ export function DocumentImportSection() {
   const discard = useDiscardImportMutation();
   const decide = useDecideImportSubjectMutation();
   const downloadFile = useDownloadImportFileMutation();
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
+  const [reviewTab, setReviewTab] = useState(1);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
   const [adapterId, setAdapterId] = useState("");
   const [dragging, setDragging] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const selectedId =
+    selectedSessionId !== undefined ? selectedSessionId : localSelectedId;
+  const selectSession = (sessionId: string | null) => {
+    setLocalSelectedId(sessionId);
+    onSelectSession?.(sessionId);
+  };
   const preview = useImportPreviewQuery(selectedId);
 
   const adapterOptions = useMemo(
@@ -85,59 +105,13 @@ export function DocumentImportSection() {
     try {
       const session = await createSession.mutateAsync(adapterId || undefined);
       await uploadFiles.mutateAsync({ sessionId: session.id, files });
-      setSelectedId(session.id);
+      selectSession(session.id);
       setMessage(`${files.length} file(s) uploaded and staged.`);
       void sessions.refetch();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Upload failed.");
     }
   };
-
-  const sessionColumns = useMemo<TableColumnDef<ImportSession>[]>(
-    () => [
-      {
-        id: "created",
-        header: "Created",
-        cell: ({ row }) => new Date(row.original.created_at).toLocaleString(),
-      },
-      {
-        id: "status",
-        header: "Status",
-        cell: ({ row }) => (
-          <Badge tone={statusTone(row.original.status)}>
-            {row.original.status}
-          </Badge>
-        ),
-      },
-      {
-        id: "kind",
-        header: "Kind",
-        cell: ({ row }) => row.original.kind.replaceAll("_", " "),
-      },
-      {
-        id: "counts",
-        header: "Records",
-        cell: ({ row }) =>
-          Object.values(row.original.counts).reduce(
-            (total, value) => total + Number(value),
-            0,
-          ),
-      },
-      {
-        id: "actions",
-        header: "",
-        cell: ({ row }) => (
-          <Button
-            variant="secondary"
-            onClick={() => setSelectedId(row.original.id)}
-          >
-            Review
-          </Button>
-        ),
-      },
-    ],
-    [],
-  );
 
   const fileColumns = useMemo<TableColumnDef<ImportFile>[]>(
     () => [
@@ -209,15 +183,6 @@ export function DocumentImportSection() {
         ),
       },
       {
-        id: "payload",
-        header: "Preview",
-        cell: ({ row }) => (
-          <span className="document-import__payload">
-            {JSON.stringify(row.original.payload).slice(0, 140)}
-          </span>
-        ),
-      },
-      {
         id: "decision",
         header: "Decision",
         cell: ({ row }) => (
@@ -258,6 +223,10 @@ export function DocumentImportSection() {
   );
 
   const busy = createSession.isPending || uploadFiles.isPending;
+  const blockingExceptions =
+    preview.data?.exceptions.filter(
+      (exception) => exception.severity === "blocking",
+    ) ?? [];
 
   return (
     <section className="document-import" aria-label="Document import">
@@ -282,6 +251,7 @@ export function DocumentImportSection() {
         className={`document-import__dropzone${dragging ? " document-import__dropzone--active" : ""}`}
         role="button"
         tabIndex={0}
+        aria-describedby="document-import-limits"
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ")
             filePicker((files) => void startUpload(files));
@@ -301,6 +271,10 @@ export function DocumentImportSection() {
         Drag files here, or choose files. Maximum size and MIME type are
         enforced by the server.
       </div>
+      <p id="document-import-limits" className="document-import__muted">
+        Supported formats and the current size limit are enforced by the
+        server when the upload starts.
+      </p>
 
       {message ? <p role="status">{message}</p> : null}
       {uploadFiles.isError ? (
@@ -319,19 +293,26 @@ export function DocumentImportSection() {
       ) : null}
 
       <div className="document-import__meta">
-        <span>{adapters.data?.items.length ?? 0} adapters registered</span>
-        <span>Runtime imports never generate migrations</span>
+        <span>{adapters.data?.items.length ?? 0} adapter(s) registered</span>
       </div>
 
-      <Select
-        id="import-adapter"
-        label="Adapter"
-        value={adapterId}
-        onChange={setAdapterId}
-        options={adapterOptions}
-      />
-
-      <SourceLocationPanel />
+      <div className="document-import__adapter_row">
+        <Select
+          id="import-adapter"
+          label="Adapter"
+          value={adapterId}
+          onChange={setAdapterId}
+          options={adapterOptions}
+        />
+        <Button
+          type="button"
+          onClick={() => setAdvancedOpen((value) => !value)}
+          aria-expanded={advancedOpen}
+        >
+          {advancedOpen ? "Hide advanced source settings" : "Advanced source settings"}
+        </Button>
+      </div>
+      {advancedOpen ? <SourceLocationPanel /> : null}
 
       <div className="document-import__grid">
         <div>
@@ -343,15 +324,39 @@ export function DocumentImportSection() {
               The import history could not be loaded.
             </p>
           ) : sessions.data?.items.length ? (
-            <Table
-              tableKey="document-import-sessions"
-              columns={sessionColumns}
-              data={sessions.data.items}
-              enableSorting={false}
-              enableFiltering={false}
-              enablePagination={false}
-              enableColumnCustomization={false}
-            />
+            <ul className="document-import__sessions" aria-label="Import sessions">
+              {sessions.data.items.map((session) => (
+                <li key={session.id} className="document-import__session">
+                  <div className="document-import__session_header">
+                    <Badge tone={statusTone(session.status)}>
+                      {session.status}
+                    </Badge>
+                    <span>{new Date(session.created_at).toLocaleString()}</span>
+                  </div>
+                  <div className="document-import__session_meta">
+                    <span>
+                      {session.adapter_id ?? session.kind.replaceAll("_", " ")}
+                    </span>
+                    <span>{session.counts.files ?? "—"} files</span>
+                    <span>
+                      {session.counts.records ??
+                        Object.values(session.counts).reduce(
+                          (total, value) => total + Number(value),
+                          0,
+                        )}{" "}
+                      records
+                    </span>
+                    <span>{session.counts.exceptions ?? "—"} exceptions</span>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    onClick={() => selectSession(session.id)}
+                  >
+                    Review
+                  </Button>
+                </li>
+              ))}
+            </ul>
           ) : (
             <p>No import sessions yet.</p>
           )}
@@ -376,47 +381,19 @@ export function DocumentImportSection() {
                 <span>{preview.data.records.length} records</span>
                 <span>{preview.data.exceptions.length} exceptions</span>
               </div>
-              {preview.data.files.length ? (
-                <Table
-                  tableKey={`document-import-files-${selectedId}`}
-                  columns={fileColumns}
-                  data={preview.data.files}
-                  enableSorting={false}
-                  enableFiltering={false}
-                  enablePagination={false}
-                  enableColumnCustomization={false}
-                />
+              {blockingExceptions.length ? (
+                <div role="alert" className="document-import__blocking">
+                  <p>
+                    {blockingExceptions.length} blocking exception(s) must be
+                    resolved before this import can be committed.
+                  </p>
+                  <ul>
+                    {blockingExceptions.map((exception) => (
+                      <li key={exception.id}>{exception.message}</li>
+                    ))}
+                  </ul>
+                </div>
               ) : null}
-              {preview.data.exceptions.length ? (
-                <ul className="document-import__exceptions">
-                  {preview.data.exceptions.map((exception) => (
-                    <li key={exception.id}>
-                      <Badge
-                        tone={
-                          exception.severity === "blocking"
-                            ? "danger"
-                            : "warning"
-                        }
-                      >
-                        {exception.severity}
-                      </Badge>
-                      <span>{exception.message}</span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>No exceptions.</p>
-              )}
-              <Table
-                tableKey={`document-import-records-${selectedId}`}
-                columns={recordColumns}
-                data={preview.data.records}
-                enableSorting={false}
-                enableFiltering
-                enablePagination
-                enableColumnCustomization={false}
-                pageSize={10}
-              />
               <div className="document-import__actions">
                 <Button
                   variant="primary"
@@ -461,6 +438,70 @@ export function DocumentImportSection() {
                   Discard
                 </Button>
               </div>
+              <TabPanel
+                ariaLabel="Import review"
+                variant="plain"
+                tabs={[
+                  { id: "files", header: `Files (${preview.data.files.length})` },
+                  {
+                    id: "records",
+                    header: `Records (${preview.data.records.length})`,
+                  },
+                  {
+                    id: "exceptions",
+                    header: `Exceptions (${preview.data.exceptions.length})`,
+                  },
+                ]}
+                selected={reviewTab}
+                onSelect={setReviewTab}
+                content={
+                  reviewTab === 0 ? (
+                    preview.data.files.length ? (
+                      <Table
+                        tableKey={`document-import-files-${selectedId}`}
+                        columns={fileColumns}
+                        data={preview.data.files}
+                        enableSorting={false}
+                        enableFiltering={false}
+                        enablePagination={false}
+                        enableColumnCustomization={false}
+                      />
+                    ) : (
+                      <p>No files in this import.</p>
+                    )
+                  ) : reviewTab === 1 ? (
+                    <Table
+                      tableKey={`document-import-records-${selectedId}`}
+                      columns={recordColumns}
+                      data={preview.data.records}
+                      enableSorting={false}
+                      enableFiltering
+                      enablePagination
+                      enableColumnCustomization={false}
+                      pageSize={10}
+                    />
+                  ) : preview.data.exceptions.length ? (
+                    <ul className="document-import__exceptions">
+                      {preview.data.exceptions.map((exception) => (
+                        <li key={exception.id}>
+                          <Badge
+                            tone={
+                              exception.severity === "blocking"
+                                ? "danger"
+                                : "warning"
+                            }
+                          >
+                            {exception.severity}
+                          </Badge>
+                          <span>{exception.message}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>No exceptions.</p>
+                  )
+                }
+              />
             </>
           ) : null}
         </div>

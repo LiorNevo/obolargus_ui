@@ -94,10 +94,10 @@ if (html) {
   if (!html.includes(`${BASE_PATH}/theme-registry.css`)) {
     fail("index.html does not link the theme registry stylesheet");
   }
-  if (!html.includes('name="theme-color"')) {
+  if (!/name=["']?theme-color["']?/.test(html)) {
     fail("index.html is missing the theme-color metadata");
   }
-  if (!html.includes('name="mobile-web-app-capable"')) {
+  if (!/name=["']?mobile-web-app-capable["']?/.test(html)) {
     fail("index.html is missing the standard mobile-web-app-capable metadata");
   }
 }

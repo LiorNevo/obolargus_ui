@@ -136,7 +136,11 @@ describe("LoadForm", () => {
       />,
     );
     expect(screen.getByRole("button", { name: "Loading…" })).toBeDisabled();
-    expect(screen.getByRole("alert")).toHaveTextContent("No source is enabled");
+    expect(
+      screen
+        .getAllByRole("alert")
+        .some((alert) => alert.textContent?.includes("No source is enabled")),
+    ).toBe(true);
     rerender(
       <LoadForm
         draft={{ ...DRAFT, mode: "range", createMissingAssets: true }}

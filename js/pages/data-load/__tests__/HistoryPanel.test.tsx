@@ -127,11 +127,28 @@ describe("HistoryPanel", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers row grouping", () => {
+  it("does not show the default grouping drop zone", () => {
     renderPanel();
     expect(
-      screen.getByRole("group", { name: "Row groupings" }),
-    ).toBeInTheDocument();
+      screen.queryByRole("group", { name: "Row groupings" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders history as cards on mobile", () => {
+    const original = window.matchMedia;
+    window.matchMedia = jest.fn().mockReturnValue({
+      matches: true,
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    });
+    try {
+      renderPanel();
+      expect(screen.getByRole("list", { name: "History cards" })).toBeInTheDocument();
+      expect(screen.queryByRole("table")).not.toBeInTheDocument();
+      expect(screen.getAllByRole("button", { name: "Open" })).toHaveLength(3);
+    } finally {
+      window.matchMedia = original;
+    }
   });
 
   it("distinguishes empty from a fetch error", () => {

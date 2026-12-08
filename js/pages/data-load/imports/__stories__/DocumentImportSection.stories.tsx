@@ -169,6 +169,34 @@ export const Partial: Story = {
     clickReview(canvasElement),
 };
 
+/** A blocking exception disables commit until it is resolved. */
+export const Blocking: Story = {
+  decorators: [
+    withFixtures(
+      session("review", "review"),
+      preview(
+        "review",
+        previewFixture.files,
+        [
+          {
+            id: "exception-blocking",
+            file_id: "file-1",
+            document_id: null,
+            record_id: null,
+            kind: "parse_error",
+            severity: "blocking",
+            message: "A required account column is missing.",
+            status: "open",
+          },
+        ],
+        false,
+      ),
+    ),
+  ],
+  play: ({ canvasElement }: { canvasElement: HTMLElement }) =>
+    clickReview(canvasElement),
+};
+
 /** The import committed and the history row is complete. */
 export const Committed: Story = {
   decorators: [

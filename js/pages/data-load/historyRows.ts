@@ -6,6 +6,7 @@ export type HistoryRowKind = "run" | "range" | "source_change";
 /** One flat history row for the shared table. */
 export interface HistoryRow {
   entryId: string;
+  shortEntryId: string;
   type: string;
   started: string;
   ended: string;
@@ -40,8 +41,9 @@ export function historyRows(entries: HistoryEntry[]): HistoryRow[] {
     const kind = kindOf(entry);
     return {
       entryId: entry.entry_id,
+      shortEntryId: entry.entry_id.slice(0, 8),
       type: typeLabel(entry),
-      started: entry.started_at,
+      started: new Date(entry.started_at).toLocaleString(),
       ended: entry.ended_at ?? "—",
       dateRange:
         entry.date_from || entry.date_to

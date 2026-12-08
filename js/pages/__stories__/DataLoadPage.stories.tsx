@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react";
+import type { Meta, StoryObj, StoryContext } from "@storybook/react";
 import type { ComponentType } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { DataLoadPage } from "../DataLoadPage";
@@ -14,8 +14,8 @@ const meta = {
   title: "Pages/Data Load",
   component: DataLoadPage,
   decorators: [
-    (Story: ComponentType) => (
-      <MemoryRouter>
+    (Story: ComponentType, context: StoryContext) => (
+      <MemoryRouter initialEntries={[context.parameters.initialEntry ?? "/"]}>
         <Story />
       </MemoryRouter>
     ),
@@ -25,8 +25,21 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Idle composition with the three first-class areas. */
-export const Idle: Story = {};
+/** Documents is the default surface. */
+export const Idle: Story = { parameters: { initialEntry: "/data-load" } };
+
+/** Market data review surface. */
+export const MarketData: Story = {
+  parameters: { initialEntry: "/data-load?tab=market" },
+};
+
+/** Market data review surface at a phone viewport. */
+export const MarketDataMobile: Story = {
+  parameters: {
+    initialEntry: "/data-load?tab=market",
+    viewport: { defaultViewport: "mobile1" },
+  },
+};
 
 /** The same page, used to exercise the running/report/history states. */
 export const Running: Story = {};

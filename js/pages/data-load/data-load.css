@@ -551,3 +551,240 @@ button.obolargus_search_result_toggle.lx_client_button:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Data Load tabs, documents-first header, and market review layout (041). */
+
+.obolargus_page_header {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.obolargus_page_header_text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.obolargus_page_header_actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.obolargus_status_chip {
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--border);
+  color: var(--fg-muted);
+  font-size: var(--font-size-small);
+  white-space: nowrap;
+}
+
+.obolargus_data_load_tabs {
+  min-width: 0;
+}
+
+.obolargus_data_load_tabs .lx_client_tab_panel_main_view {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.obolargus_market_tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.obolargus_market_toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.obolargus_market_toolbar h2,
+.obolargus_market_toolbar p {
+  margin: 0;
+}
+
+.obolargus_market_toolbar p {
+  color: var(--fg-muted);
+}
+
+.obolargus_market_grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+  gap: var(--space-4);
+  align-items: start;
+  min-width: 0;
+}
+
+.obolargus_market_grid .obolargus_panel {
+  min-width: 0;
+}
+
+.obolargus_manual_load_modal .obolargus_load_panel,
+.obolargus_run_detail_modal .obolargus_history_detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+@media (max-width: 1023px) {
+  .obolargus_page_header {
+    flex-direction: column;
+  }
+
+  .obolargus_market_grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767px) {
+  .obolargus_page_header_actions {
+    width: 100%;
+  }
+
+  .obolargus_page_header_actions .lx_client_button {
+    flex: 1 1 auto;
+  }
+
+  .obolargus_market_toolbar {
+    flex-direction: column;
+  }
+}
+
+.obolargus_form_error_summary {
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--error);
+  background: color-mix(in srgb, var(--error) 12%, transparent);
+  color: var(--error);
+}
+
+.obolargus_form_error_summary h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--font-size-h3);
+}
+
+.obolargus_form_error_summary ul {
+  margin: 0;
+  padding-left: var(--space-4);
+}
+
+.obolargus_form_error_summary a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+.obolargus_history_started {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.obolargus_history_started code {
+  color: var(--fg-muted);
+  font-size: var(--font-size-small);
+}
+
+.obolargus_history_cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.obolargus_history_card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border);
+  background: var(--bg);
+}
+
+.obolargus_history_card_header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+  font-weight: 600;
+}
+
+.obolargus_history_card_header span:last-child {
+  color: var(--fg-muted);
+  font-size: var(--font-size-small);
+  font-weight: 400;
+}
+
+.obolargus_history_card_fields {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-1) var(--space-2);
+  margin: 0;
+}
+
+.obolargus_history_card_fields dt {
+  color: var(--fg-muted);
+}
+
+.obolargus_history_card_fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* Page-level tabs need content-width labels instead of the 100px editor tabs. */
+.obolargus_data_load_tabs .lx_client_tab_panel_headers_container {
+  height: auto;
+  min-height: 34px;
+}
+
+.obolargus_data_load_tabs .lx_client_tab_header_container {
+  min-width: max-content;
+  max-width: none;
+  padding: 0 var(--space-2);
+}
+
+.obolargus_data_load_tabs .lx_client_tab_header_text {
+  white-space: nowrap;
+}
+
+.obolargus_data_load_tabs .lx_client_tab_panel_main_view {
+  height: auto;
+  overflow: visible;
+}
+
+.obolargus_history_filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.obolargus_history_filters > * {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+
+.obolargus_history_filters .lx_client_button {
+  flex: 0 0 auto;
+  align-self: flex-end;
+}
+
+.obolargus_manual_load_footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
