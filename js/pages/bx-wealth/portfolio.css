@@ -1,0 +1,138 @@
+/* Portfolio navigator and detail. */
+
+.bxw_navigator {
+  min-width: 0;
+}
+
+.bxw_tree,
+.bxw_tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.bxw_tree {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.bxw_tree_node {
+  margin: 0;
+  min-width: 0;
+}
+
+.bxw_tree_row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-1) var(--space-2);
+  border-left: var(--space-1) solid transparent;
+  background: transparent;
+}
+
+.bxw_tree_row:hover {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.bxw_tree_row[data-selected="true"] {
+  border-left-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.bxw_tree_toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 1.5rem;
+  width: 1.5rem;
+  min-width: 1.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+
+.bxw_tree_label {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.bxw_tree_name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bxw_tree_kind {
+  max-width: 100%;
+  overflow: hidden;
+  color: var(--fg-muted);
+  font-size: var(--font-size-small);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bxw_tree_value {
+  flex: 0 0 auto;
+  font-size: var(--font-size-small);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bxw_detail_header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.bxw_detail_header h2,
+.bxw_detail_header p {
+  margin: 0;
+}
+
+.bxw_detail_header p {
+  color: var(--fg-muted);
+}
+
+.bxw_detail_toolbar {
+  max-width: 16rem;
+}
+
+@media (max-width: 767px) {
+  .bxw_tree_row {
+    min-height: 44px;
+  }
+
+  .bxw_tree_toggle {
+    flex-basis: 44px;
+    width: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .bxw_tree_name,
+  .bxw_tree_kind {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .bxw_tree_value {
+    white-space: normal;
+  }
+}

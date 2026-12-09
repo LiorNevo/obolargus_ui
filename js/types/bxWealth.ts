@@ -126,6 +126,28 @@ export interface BxWealthDocument {
   content_url: string;
 }
 
+/** One spreadsheet sheet's row window for in-app preview. */
+export interface BxWealthSheetPreview {
+  /** Sheet names in workbook order. */
+  sheets: string[];
+  /** Zero-based index of the returned sheet. */
+  sheet_index: number;
+  /** Name of the returned sheet. */
+  name: string;
+  /** Rows in the requested window. */
+  rows: string[][];
+  /** Rows in the sheet. */
+  total_rows: number;
+  /** Columns in the sheet. */
+  total_columns: number;
+  /** Columns included in a window. */
+  column_limit: number;
+  /** Rows omitted before the window. */
+  offset: number;
+  /** Maximum rows in a window. */
+  limit: number;
+}
+
 /** Tax record list row. */
 export interface BxWealthTaxRecord {
   id: string;

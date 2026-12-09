@@ -1,234 +1,423 @@
+@import "./portfolio.css";
+@import "./documents.css";
+@import "./tax.css";
+@import "./bootstrap.css";
+@import "./migrations.css";
+
+/* Shared BX Wealth layout. Surface-specific rules live in the imports above. */
+
+.bxw_page,
+.bxw_page *,
+.bxw_page *::before,
+.bxw_page *::after {
+  box-sizing: border-box;
+}
+
 .bxw_page {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: var(--space-4);
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
 }
 
-.bxw_header_badges,
-.bxw_actions {
+.bxw_header {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.bxw_header_top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.bxw_header_text {
+  min-width: 0;
+}
+
+.bxw_header_text h1,
+.bxw_header_text p {
+  margin: 0;
+}
+
+.bxw_header_text p {
+  max-width: 72ch;
+  color: var(--fg-muted);
+}
+
+.bxw_header_badges {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
-.bxw_tabs {
-  min-height: 24rem;
+.bxw_snapshot_loading {
+  min-width: 0;
 }
 
-.bxw_split {
-  display: grid;
-  grid-template-columns: minmax(18rem, 1fr) minmax(24rem, 2fr);
-  gap: 1rem;
+.bxw_snapshot .lx_client_metric_grid_value {
+  overflow-wrap: normal;
+  white-space: nowrap;
 }
 
-.bxw_stack {
+@media (max-width: 1279px) {
+  .bxw_snapshot.lx_client_metric_grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .bxw_snapshot.lx_client_metric_grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.bxw_tabs.lx_client_tab_panel_container {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  height: auto;
+  box-sizing: border-box;
+}
+
+/* The active section owns the remaining height. Sections without a
+   table-fill region scroll here instead of growing the shell main. */
+.bxw_tabs.lx_client_tab_panel_container .lx_client_tab_panel_main_view {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+.bxw_tabs .lx_client_tab_panel_main_view_tab {
+  padding: 0;
+}
+
+.bxw_tabs.lx_client_tab_panel_container
+  .lx_client_tab_panel_main_view_tab.selected {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* A fill panel hands its remaining height to the table so the table scrolls
+   internally and the page keeps a fixed height. Scoped to the tab so the
+   section still renders standalone in stories. */
+.bxw_tabs .bxw_panel_fill {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.bxw_tabs .bxw_panel_fill > .lx-table-root {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
 }
 
 .bxw_panel {
-  border: 1px solid var(--border, #30343b);
-  border-radius: var(--border-radius);
-  padding: 1rem;
-  background: var(--panel, #16181d);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--border);
+  background: color-mix(in srgb, var(--border) 16%, var(--bg));
 }
 
 .bxw_panel_header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 0.75rem;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
-.bxw_panel_header h2 {
+.bxw_panel h2,
+.bxw_panel h3 {
   margin: 0;
-  font-size: 1.05rem;
+}
+
+.bxw_panel h3 {
+  font-size: var(--font-size-h3);
 }
 
 .bxw_muted {
-  color: var(--fg-muted, #9aa0aa);
-  font-size: 0.85rem;
-  margin: 0.15rem 0 0;
-}
-
-.bxw_error {
-  color: var(--error, #ff7b72);
-}
-
-.bxw_stat_grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
-  gap: 0.75rem;
-  margin: 0 0 1rem;
-}
-
-.bxw_stat_grid dt {
-  font-size: 0.75rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--fg-muted, #9aa0aa);
-}
-
-.bxw_stat_grid dd {
-  margin: 0.15rem 0 0;
-  font-weight: 600;
-}
-
-.bxw_tree,
-.bxw_tree ul {
-  list-style: none;
   margin: 0;
-  padding: 0;
+  color: var(--fg-muted);
+  font-size: var(--font-size-small);
 }
 
-.bxw_tree_node {
-  margin: 0;
+.bxw_stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
-.bxw_tree_row {
+.bxw_actions {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.4rem;
-  border-radius: var(--border-radius);
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
-.bxw_tree_row[data-selected="true"] {
-  background: var(--bg-elevated, #232733);
+.bxw_split {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  min-width: 0;
 }
 
-.bxw_tree_toggle {
-  width: 1.25rem;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: var(--cursor-pointer);
-}
-
-.bxw_tree_label {
-  flex: 1;
+.bxw_detail_column {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.bxw_filter_toolbar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.bxw_filter_toolbar > * {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+
+.bxw_filter_toolbar .bxw_clear_filters {
+  flex: 0 0 auto;
+}
+
+.bxw_panel .lx-table-root {
+  min-width: 0;
+}
+
+button.bxw_document_link,
+button.bxw_source_link {
+  display: inline;
+  padding: 0;
   border: 0;
   background: transparent;
-  color: inherit;
+  color: var(--accent);
   cursor: var(--cursor-pointer);
+  font: inherit;
   text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
-.bxw_tree_label small {
-  color: var(--fg-muted, #9aa0aa);
-  text-transform: capitalize;
+.bxw_text_link {
+  color: var(--accent);
+  cursor: var(--cursor-pointer);
+  text-underline-offset: 2px;
 }
 
-.bxw_tree_value {
-  font-variant-numeric: tabular-nums;
-  font-size: 0.85rem;
+button.bxw_document_link:focus-visible,
+button.bxw_source_link:focus-visible,
+.bxw_text_link:focus-visible {
+  outline: var(--focus-ring-thickness) var(--focus-ring-style)
+    var(--focus-ring-color);
+  outline-offset: var(--focus-ring-offset);
 }
 
-.bxw_table_scroll {
-  overflow-x: auto;
+.lx_client_modal_panel.bxw_document_modal {
+  width: min(96vw, 72rem);
+  max-width: 72rem;
+  height: min(90vh, 60rem);
 }
 
-.bxw_table {
+.lx_client_modal_panel.bxw_document_modal.bxw_document_modal_sheet {
+  height: auto;
+}
+
+.lx_client_modal_panel.bxw_document_modal .lx_client_modal_body {
+  overflow: hidden;
+  padding: 0;
+}
+
+.bxw_document_viewer {
+  display: block;
   width: 100%;
-  border-collapse: collapse;
-  font-size: 0.85rem;
+  height: 100%;
+  min-height: 60vh;
+  border: 0;
+  background: var(--bg);
 }
 
-.bxw_table th,
-.bxw_table td {
-  padding: 0.45rem 0.55rem;
-  border-bottom: 1px solid var(--border, #30343b);
-  text-align: left;
-  vertical-align: top;
+.bxw_document_viewer_state {
+  padding: var(--space-4);
 }
 
-.bxw_table th {
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--fg-muted, #9aa0aa);
+.bxw_document_sheets {
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--space-4);
+  overflow: auto;
 }
 
-.bxw_filters {
+.bxw_document_sheet_toolbar {
+  margin-bottom: var(--space-3);
+}
+
+.bxw_document_sheet .lx-table-container {
+  max-height: 40rem;
+}
+
+.bxw_document_sheet .lx-table thead th {
+  min-width: 2.5rem;
+  white-space: nowrap;
+}
+
+.bxw_document_sheet .lx-table tbody td {
+  padding: var(--space-1) var(--space-2);
+  white-space: nowrap;
+}
+
+.bxw_sheet_cell {
+  display: block;
+  max-width: 24rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bxw_sheet_row_number {
+  color: var(--fg-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.bxw_document_sheet_title {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-h3);
+}
+
+.bxw_document_sheet_notice {
+  margin-bottom: var(--space-2);
+}
+
+.bxw_document_sheet_pager {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-bottom: 0.75rem;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
-.bxw_filters label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.75rem;
-  color: var(--fg-muted, #9aa0aa);
+.bxw_document_viewer_image {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  margin: auto;
+  object-fit: contain;
 }
 
-.bxw_filters input,
-.bxw_filters select {
-  min-width: 11rem;
-  padding: 0.4rem 0.5rem;
-  border-radius: var(--border-radius);
-  border: 1px solid var(--border, #30343b);
-  background: var(--bg-elevated, #232733);
-  color: inherit;
-}
-
-.bxw_inline_list {
-  list-style: none;
+.bxw_document_viewer_text {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
   margin: 0;
-  padding: 0;
+  padding: var(--space-4);
+  overflow: auto;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-family);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.bxw_modal_body {
   display: flex;
   flex-direction: column;
-  gap: 0.15rem;
+  gap: var(--space-4);
+  min-width: 0;
 }
 
-.bxw_inline_list li {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
+.bxw_modal_body h3 {
+  margin: 0 0 var(--space-2);
 }
 
-.bxw_run_status {
-  margin: 0.75rem 0 0;
-}
-
-.bxw_detail_section {
-  margin-top: 1rem;
-}
-
-.bxw_detail_section h3 {
-  margin: 0 0 0.35rem;
-  font-size: 0.9rem;
-}
-
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .bxw_split {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .bxw_navigator .bxw_tree {
+    max-height: 40vh;
+    overflow: auto;
   }
 }
 
-.bxw_exception_list {
-  list-style: none;
-  margin: 0 0 1rem;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
-  font-size: 0.85rem;
-}
+@media (max-width: 767px) {
+  /* Phone filters and pagination are too tall to leave a usable table
+     viewport. Keep the table at a readable height here and let the tab
+     scroll; the shell main still never scrolls. */
+  .bxw_tabs .bxw_panel_fill {
+    flex: 0 0 auto;
+    overflow: visible;
+  }
 
-.bxw_exception_list li {
-  display: grid;
-  grid-template-columns: auto 10rem 1fr 14rem;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid var(--border, #30343b);
-  border-radius: var(--border-radius);
+  .bxw_tabs .bxw_panel_fill > .lx-table-root {
+    flex: 0 0 auto;
+    height: auto;
+  }
+
+  .bxw_tabs .bxw_panel_fill > .lx-table-root .lx-table-container {
+    max-height: 60vh;
+  }
+
+  .bxw_header_top {
+    flex-direction: column;
+  }
+
+  .bxw_panel {
+    padding: var(--space-3);
+  }
+
+  .bxw_panel_header {
+    flex-direction: column;
+  }
+
+  .bxw_actions,
+  .bxw_actions .lx_client_button {
+    width: 100%;
+  }
+
+  .bxw_filter_toolbar > *,
+  .bxw_filter_toolbar .bxw_clear_filters {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .bxw_tabs .lx_client_tab_panel_headers_container {
+    height: auto;
+    min-height: 44px;
+  }
+
+  .bxw_tabs .lx_client_tab_header_button {
+    min-height: 44px;
+  }
 }

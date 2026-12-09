@@ -1,0 +1,9 @@
+/* Document index. */
+
+button.bxw_document_link {
+  white-space: nowrap;
+}
+
+.bxw_panel [data-table-key="bxw-documents"] .lx-table {
+  min-width: 54rem;
+}

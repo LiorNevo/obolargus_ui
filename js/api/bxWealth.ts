@@ -5,6 +5,7 @@ import type {
   BxWealthDataset,
   BxWealthDatasetDetail,
   BxWealthDocument,
+  BxWealthSheetPreview,
   BxWealthList,
   BxWealthMigrationSet,
   BxWealthPortfolioDetail,
@@ -14,18 +15,37 @@ import type {
   BxWealthTaxRecord,
 } from "../types/bxWealth";
 
+/** A BX Wealth request failure with the server status and error code. */
+export class BxWealthApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details: unknown;
+
+  constructor(status: number, code: string, message: string, details: unknown) {
+    super(message);
+    this.name = "BxWealthApiError";
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
 async function readJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let message = `BX Wealth request failed with status ${response.status}`;
+    let code = "request_failed";
+    let details: unknown = null;
     try {
       const body = (await response.json()) as {
-        error?: { message?: string };
+        error?: { code?: string; message?: string; details?: unknown };
       };
       if (body.error?.message) message = body.error.message;
+      if (body.error?.code) code = body.error.code;
+      if (body.error?.details) details = body.error.details;
     } catch {
       // Keep the status-based message.
     }
-    throw new Error(message);
+    throw new BxWealthApiError(response.status, code, message, details);
   }
   return (await response.json()) as T;
 }
@@ -64,6 +84,39 @@ export async function fetchBxWealthDocuments(
 ): Promise<BxWealthList<BxWealthDocument>> {
   return readJson(
     await apiFetch("/bx-wealth/documents", { signal }),
+  );
+}
+
+/** Reads one document's binary content through the authenticated API client. */
+export async function fetchBxWealthDocumentContent(
+  documentId: string,
+  signal?: AbortSignal,
+): Promise<Blob> {
+  const response = await apiFetch(
+    `/bx-wealth/documents/${documentId}/content`,
+    { signal },
+  );
+  if (!response.ok) {
+    await readJson(response);
+  }
+  return response.blob();
+}
+
+/** Reads one sheet row window of a spreadsheet for in-app preview. */
+export async function fetchBxWealthDocumentPreview(
+  documentId: string,
+  page: { sheet: number; offset: number; limit: number },
+  signal?: AbortSignal,
+): Promise<BxWealthSheetPreview> {
+  const params = new URLSearchParams({
+    sheet: String(page.sheet),
+    offset: String(page.offset),
+    limit: String(page.limit),
+  });
+  return readJson(
+    await apiFetch(`/bx-wealth/documents/${documentId}/preview?${params}`, {
+      signal,
+    }),
   );
 }
 
@@ -125,13 +178,16 @@ export async function fetchBxWealthRun(
   return readJson(await apiFetch(`/bx-wealth/imports/${runId}`, { signal }));
 }
 
-/** Approves a staged dataset. */
+/** Approves a staged dataset tied to the version the owner reviewed. */
 export async function approveBxWealthDataset(
   datasetId: string,
+  expectedVersion: number,
 ): Promise<{ dataset: BxWealthDataset; migration_command: string }> {
   return readJson(
     await apiFetch(`/bx-wealth/datasets/${datasetId}/approve`, {
       method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ expected_version: expectedVersion }),
     }),
   );
 }

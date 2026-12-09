@@ -11,6 +11,8 @@ import {
   decideBxWealthSubject,
   fetchBxWealthDataset,
   fetchBxWealthDatasets,
+  fetchBxWealthDocumentContent,
+  fetchBxWealthDocumentPreview,
   fetchBxWealthDocuments,
   fetchBxWealthHierarchy,
   fetchBxWealthMigrations,
@@ -64,6 +66,57 @@ export function useBxWealthDocumentsQuery() {
     queryKey: queryKeys.bxWealth.documents(),
     queryFn: ({ signal }) => fetchBxWealthDocuments(signal),
     staleTime: 30_000,
+  });
+}
+
+/** Rows per sheet window requested by the in-app viewer. */
+export const SHEET_PREVIEW_PAGE_SIZE = 200;
+
+/**
+ * Reads one document for the in-app viewer. Not cached: the blob lives only
+ * while the viewer is open.
+ */
+export function useBxWealthDocumentContentQuery(documentId: string | null) {
+  return useQuery({
+    queryKey: queryKeys.bxWealth.documentContent(documentId ?? "none"),
+    queryFn: async ({ signal }) => {
+      const blob = await fetchBxWealthDocumentContent(
+        documentId as string,
+        signal,
+      );
+      const text = blob.type.startsWith("text/") ? await blob.text() : null;
+      return { blob, text };
+    },
+    enabled: Boolean(documentId),
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
+  });
+}
+
+/** Reads one spreadsheet sheet row window for the in-app viewer. */
+export function useBxWealthSheetPreviewQuery(
+  documentId: string | null,
+  sheet: number,
+  offset: number,
+  enabled: boolean,
+) {
+  return useQuery({
+    queryKey: queryKeys.bxWealth.documentSheet(
+      documentId ?? "none",
+      sheet,
+      offset,
+    ),
+    queryFn: ({ signal }) =>
+      fetchBxWealthDocumentPreview(
+        documentId as string,
+        { sheet, offset, limit: SHEET_PREVIEW_PAGE_SIZE },
+        signal,
+      ),
+    enabled: Boolean(documentId) && enabled,
+    staleTime: 0,
+    gcTime: 0,
+    retry: false,
   });
 }
 
@@ -150,10 +203,11 @@ export function useStartBxWealthImportMutation() {
 export function useApproveBxWealthDatasetMutation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (datasetId: string) => approveBxWealthDataset(datasetId),
-    onSuccess: (_result, datasetId) => {
+    mutationFn: (request: { datasetId: string; expectedVersion: number }) =>
+      approveBxWealthDataset(request.datasetId, request.expectedVersion),
+    onSuccess: (_result, request) => {
       void queryClient.invalidateQueries({
-        queryKey: queryKeys.bxWealth.dataset(datasetId),
+        queryKey: queryKeys.bxWealth.dataset(request.datasetId),
       });
       void queryClient.invalidateQueries({
         queryKey: queryKeys.bxWealth.datasets(),

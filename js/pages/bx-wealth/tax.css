@@ -1,0 +1,38 @@
+/* Tax index and record detail. */
+
+.bxw_totals_preview {
+  display: inline;
+  font-size: var(--font-size-small);
+  line-height: 1.45;
+}
+
+.bxw_totals_preview .bxw_muted {
+  display: inline;
+  font-size: inherit;
+}
+
+.bxw_totals_preview strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.bxw_key_totals {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+}
+
+.bxw_key_totals dt {
+  min-width: 0;
+  color: var(--fg-muted);
+}
+
+.bxw_key_totals dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.bxw_panel [data-table-key="bxw-tax"] .lx-table {
+  min-width: 58rem;
+}

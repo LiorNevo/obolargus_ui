@@ -1,0 +1,69 @@
+/* Bootstrap run panel and staged dataset review. */
+
+.bxw_run_status {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: var(--border-width) solid var(--border);
+}
+
+.bxw_exception_list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bxw_exception_list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--border);
+}
+
+.bxw_exception_list li > .lx_client_badge {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.bxw_exception_kind {
+  grid-column: 2;
+  grid-row: 1;
+  font-weight: 600;
+}
+
+.bxw_exception_message,
+.bxw_exception_key {
+  grid-column: 1 / -1;
+}
+
+.bxw_exception_kind {
+  font-weight: 600;
+}
+
+.bxw_exception_message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.bxw_exception_key {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--fg-muted);
+  font-size: var(--font-size-small);
+}
+
+.bxw_panel [data-table-key="bxw-datasets"] .lx-table {
+  min-width: 54rem;
+}
+
+@media (max-width: 767px) {
+  .bxw_exception_list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

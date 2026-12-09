@@ -48,6 +48,10 @@ export const queryKeys = {
       ["bx-wealth", "portfolio", portfolioId] as const,
     documents: (filters?: Record<string, string>) =>
       ["bx-wealth", "documents", filters ?? {}] as const,
+    documentContent: (documentId: string) =>
+      ["bx-wealth", "document-content", documentId] as const,
+    documentSheet: (documentId: string, sheet: number, offset: number) =>
+      ["bx-wealth", "document-sheet", documentId, { sheet, offset }] as const,
     tax: (filters?: Record<string, string>) =>
       ["bx-wealth", "tax", filters ?? {}] as const,
     datasets: () => ["bx-wealth", "datasets"] as const,

@@ -1,31 +1,54 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import type { ComponentType } from "react";
-import { MemoryRouter } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
-import { createTestQueryClient } from "../../query/client";
+import { MemoryRouter } from "react-router-dom";
 import { BxWealthPage } from "../BxWealthPage";
+import { bxStoryClient } from "../bx-wealth/__stories__/storyClient";
 
-/**
- * BX Wealth workspace. The page reads the status, hierarchy, document, tax, and
- * migration APIs; stories use an isolated query cache and the offline guard.
- */
+function Page({ entry = "/" }: { entry?: string }) {
+  return (
+    <QueryClientProvider client={bxStoryClient()}>
+      <MemoryRouter initialEntries={[entry]}>
+        <BxWealthPage />
+      </MemoryRouter>
+    </QueryClientProvider>
+  );
+}
+
 const meta = {
   title: "Pages/BX Wealth",
   component: BxWealthPage,
-  decorators: [
-    (Story: ComponentType) => (
-      <QueryClientProvider client={createTestQueryClient()}>
-        <MemoryRouter>
-          <Story />
-        </MemoryRouter>
-      </QueryClientProvider>
-    ),
-  ],
   parameters: { layout: "fullscreen" },
 } satisfies Meta<typeof BxWealthPage>;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Default BX Wealth workspace shell. */
-export const Default: Story = {};
+/** Default portfolio workspace with the consolidated root selected. */
+export const Default: Story = {
+  render: () => <Page />,
+};
+
+/** A fund selected from the hierarchy. */
+export const FundSelected: Story = {
+  render: () => <Page entry="/?portfolio=brepx" />,
+};
+
+/** Document index. */
+export const Documents: Story = {
+  render: () => <Page entry="/?tab=documents" />,
+};
+
+/** Tax index. */
+export const Tax: Story = {
+  render: () => <Page entry="/?tab=tax" />,
+};
+
+/** One-time bootstrap and staged datasets. */
+export const Bootstrap: Story = {
+  render: () => <Page entry="/?tab=bootstrap" />,
+};
+
+/** Migration packages. */
+export const Migrations: Story = {
+  render: () => <Page entry="/?tab=migrations" />,
+};

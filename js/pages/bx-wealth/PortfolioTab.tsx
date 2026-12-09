@@ -1,233 +1,133 @@
-import { useMemo, useState } from "react";
-import { Badge } from "lx_client/js/components/Badge";
+import { Link, useSearchParams } from "react-router-dom";
+import { Alert } from "lx_client/js/components/Alert";
 import { Button } from "lx_client/js/components/Button";
 import { Skeleton } from "lx_client/js/components/Skeleton";
-import { Table } from "lx_client/js/components/Table";
-import type { TableColumnDef } from "lx_client/js/components/Table";
 import {
   useBxWealthHierarchyQuery,
   useBxWealthPortfolioQuery,
 } from "../../query/bxWealthQueries";
 import type { BxWealthPortfolioNode } from "../../types/bxWealth";
-import { formatDate, formatMoney } from "./format";
+import { PortfolioDetail } from "./PortfolioDetail";
+import { PortfolioNavigator } from "./PortfolioNavigator";
 
-function TreeNode({
-  node,
-  depth,
-  selected,
-  onSelect,
-}: {
-  node: BxWealthPortfolioNode;
-  depth: number;
-  selected: string | null;
-  onSelect: (id: string) => void;
-}) {
-  const [open, setOpen] = useState(depth < 1);
-  const hasChildren = node.children.length > 0;
-  return (
-    <li className="bxw_tree_node">
-      <div
-        className="bxw_tree_row"
-        style={{ paddingLeft: `${depth * 1.1}rem` }}
-        data-selected={selected === node.portfolio_id || undefined}
-      >
-        {hasChildren ? (
-          <Button
-            variant="ghost"
-            aria-label={open ? `Collapse ${node.name}` : `Expand ${node.name}`}
-            onClick={() => setOpen((value) => !value)}
-          >
-            {open ? "▾" : "▸"}
-          </Button>
-        ) : (
-          <span className="bxw_tree_toggle" aria-hidden="true" />
-        )}
-        <Button
-          variant="ghost"
-          className="bxw_tree_label"
-          onClick={() => onSelect(node.portfolio_id)}
-        >
-          <span>{node.name}</span>
-          <small>{node.node_kind.replace("_", " ")}</small>
-        </Button>
-        <span className="bxw_tree_value">{formatMoney(node.reported_value)}</span>
-      </div>
-      {hasChildren && open ? (
-        <ul className="bxw_tree">
-          {node.children.map((child) => (
-            <TreeNode
-              key={child.portfolio_id}
-              node={child}
-              depth={depth + 1}
-              selected={selected}
-              onSelect={onSelect}
-            />
-          ))}
-        </ul>
-      ) : null}
-    </li>
-  );
+function containsNode(
+  node: BxWealthPortfolioNode,
+  portfolioId: string,
+): boolean {
+  if (node.portfolio_id === portfolioId) return true;
+  return node.children.some((child) => containsNode(child, portfolioId));
 }
 
-type Row = Record<string, unknown> & { id: string };
-
-function DetailTable({
-  title,
-  tableKey,
-  rows,
-  columns,
-}: {
-  title: string;
-  tableKey: string;
-  rows: Row[];
-  columns: Array<[string, string]>;
-}) {
-  const tableColumns = useMemo<TableColumnDef<Row>[]>(
-    () =>
-      columns.map(([key, label]) => ({
-        id: key,
-        accessorKey: key,
-        header: label,
-        cell: ({ row }) => String(row.original[key] ?? "—"),
-      })),
-    [columns],
-  );
-  return (
-    <section className="bxw_detail_section">
-      <h3>{title}</h3>
-      {rows.length === 0 ? (
-        <p className="bxw_muted">No rows.</p>
-      ) : (
-        <Table
-          tableKey={tableKey}
-          columns={tableColumns}
-          data={rows}
-          enableSorting={false}
-          enableFiltering={false}
-          enablePagination={false}
-          enableColumnCustomization={false}
-        />
-      )}
-    </section>
-  );
-}
-
-/** Portfolio hierarchy and detail. */
+/** Portfolio section: navigator plus selected detail. */
 export function PortfolioTab() {
+  const [searchParams] = useSearchParams();
   const hierarchy = useBxWealthHierarchyQuery();
-  const [selected, setSelected] = useState<string | null>(null);
-  const detail = useBxWealthPortfolioQuery(selected);
+  const root = hierarchy.data?.root ?? null;
+  const requestedId = searchParams.get("portfolio");
+  const requestedIsKnown = Boolean(
+    root && requestedId && containsNode(root, requestedId),
+  );
+  const selectedId =
+    requestedId && requestedIsKnown
+      ? requestedId
+      : root?.portfolio_id ?? null;
+  const detail = useBxWealthPortfolioQuery(
+    requestedId && !requestedIsKnown ? null : selectedId,
+  );
 
-  if (hierarchy.isLoading) return <Skeleton height="12rem" />;
-  if (hierarchy.isError) {
+  if (hierarchy.isPending && !hierarchy.data) {
     return (
-      <p role="alert" className="bxw_error">
-        The portfolio hierarchy could not be loaded. Apply the schema and seed
-        migration package first.
-      </p>
+      <div className="bxw_split">
+        <div className="bxw_panel">
+          <Skeleton height="2rem" width="40%" />
+          <Skeleton lines={8} height="1.5rem" />
+        </div>
+        <div className="bxw_panel">
+          <Skeleton height="2rem" width="30%" />
+          <Skeleton lines={6} height="1.5rem" />
+        </div>
+      </div>
     );
   }
-  if (!hierarchy.data?.root) {
-    return <p className="bxw_muted">No BX Wealth portfolios have been seeded.</p>;
+
+  if (hierarchy.isError) {
+    return (
+      <Alert
+        tone="error"
+        title="Portfolio hierarchy unavailable"
+        action={
+          <Button variant="secondary" onClick={() => void hierarchy.refetch()}>
+            Retry
+          </Button>
+        }
+      >
+        The portfolio hierarchy could not be loaded. Check the database and the
+        approved migration package.
+      </Alert>
+    );
   }
+
+  if (!root) {
+    return (
+      <Alert tone="neutral" title="No portfolios loaded">
+        The reference portfolio hierarchy has not been seeded yet. Apply the
+        approved migration package, then reload this page.
+      </Alert>
+    );
+  }
+
+  const rootHref = (() => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("portfolio");
+    const query = next.toString();
+    return query ? `?${query}` : "";
+  })();
 
   return (
     <div className="bxw_split">
-      <aside className="bxw_panel">
-        <div className="bxw_panel_header">
-          <div>
-            <h2>Portfolios</h2>
-            <p className="bxw_muted">
-              {formatMoney(hierarchy.data.reported_value)} reported
-              {hierarchy.data.as_of_date
-                ? ` as of ${formatDate(hierarchy.data.as_of_date)}`
-                : ""}
-            </p>
+      <PortfolioNavigator
+        root={root}
+        selectedId={selectedId ?? root.portfolio_id}
+        asOf={hierarchy.data?.as_of_date ?? null}
+      />
+      <div className="bxw_detail_column">
+        {requestedId && !requestedIsKnown ? (
+          <Alert
+            tone="warning"
+            title="Portfolio not found"
+            action={
+              <Link className="bxw_text_link" to={rootHref}>
+                Back to {root.name}
+              </Link>
+            }
+          >
+            The selected portfolio is no longer in the hierarchy.
+          </Alert>
+        ) : detail.isPending && !detail.data ? (
+          <div className="bxw_panel" aria-busy="true">
+            <Skeleton height="2rem" width="35%" />
+            <Skeleton lines={3} height="1.5rem" />
+            <Skeleton height="12rem" />
           </div>
-        </div>
-        <ul className="bxw_tree">
-          <TreeNode
-            node={hierarchy.data.root}
-            depth={0}
-            selected={selected}
-            onSelect={setSelected}
-          />
-        </ul>
-      </aside>
-      <section className="bxw_panel">
-        {!selected ? (
-          <p className="bxw_muted">
-            Select a portfolio to inspect contributions, distributions, and
-            valuations.
-          </p>
-        ) : detail.isLoading ? (
-          <Skeleton height="10rem" />
         ) : detail.isError ? (
-          <p role="alert" className="bxw_error">
-            The portfolio detail could not be loaded.
-          </p>
+          <Alert
+            tone="error"
+            title="Portfolio detail unavailable"
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => void detail.refetch()}
+              >
+                Retry
+              </Button>
+            }
+          >
+            The selected portfolio could not be loaded.
+          </Alert>
         ) : detail.data ? (
-          <>
-            <div className="bxw_panel_header">
-              <div>
-                <h2>{detail.data.portfolio.name}</h2>
-                <p className="bxw_muted">
-                  {detail.data.portfolio.node_kind.replace("_", " ")}
-                  {detail.data.summary.as_of_date
-                    ? ` · ${formatDate(detail.data.summary.as_of_date)}`
-                    : ""}
-                </p>
-              </div>
-              <Badge tone="info">
-                {formatMoney(detail.data.summary.reported_value)}
-              </Badge>
-            </div>
-            <DetailTable
-              title="Contributions"
-              tableKey={`bxw-contributions-${detail.data.portfolio.portfolio_id}`}
-              rows={detail.data.contributions.map((row, index) => ({
-                ...row,
-                id: `${row.id}-${index}`,
-              }))}
-              columns={[
-                ["effective_date", "Effective"],
-                ["fund_code", "Fund"],
-                ["amount", "Amount"],
-                ["amount_type", "Type"],
-                ["investment_name", "Investment"],
-              ]}
-            />
-            <DetailTable
-              title="Distributions"
-              tableKey={`bxw-distributions-${detail.data.portfolio.portfolio_id}`}
-              rows={detail.data.distributions.map((row, index) => ({
-                ...row,
-                id: `${row.id}-${index}`,
-              }))}
-              columns={[
-                ["effective_date", "Effective"],
-                ["total_net_distribution", "Net"],
-                ["return_of_capital", "Return of capital"],
-                ["gain_on_investment", "Gain"],
-                ["investment_name", "Investment"],
-              ]}
-            />
-            <DetailTable
-              title="Valuations"
-              tableKey={`bxw-valuations-${detail.data.portfolio.portfolio_id}`}
-              rows={detail.data.valuations.map((row, index) => ({
-                ...row,
-                id: `${row.as_of_date}-${index}`,
-              }))}
-              columns={[
-                ["as_of_date", "As of"],
-                ["total_unrealized_value", "Unrealized"],
-                ["total_remaining_invested_capital", "Remaining capital"],
-              ]}
-            />
-          </>
+          <PortfolioDetail detail={detail.data} />
         ) : null}
-      </section>
+      </div>
     </div>
   );
 }
