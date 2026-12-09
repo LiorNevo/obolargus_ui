@@ -1,6 +1,7 @@
 import "whatwg-fetch";
 import "@testing-library/jest-dom";
 import { act } from "@testing-library/react";
+import { notifyManager } from "@tanstack/react-query";
 import { toHaveNoViolations } from "jest-axe";
 import { TextDecoder, TextEncoder } from "node:util";
 
@@ -110,3 +111,29 @@ afterEach(async () => {
     await new Promise((resolve) => realSetTimeout(resolve, 0));
   });
 });
+
+// TanStack Query batches subscriber notifications with setTimeout(0), so a
+// resolving query can re-render a component between two awaits, outside act.
+// TanStack documents setNotifyFunction as the hook for exactly this case.
+notifyManager.setNotifyFunction((callback) => {
+  act(callback);
+});
+
+// CodeMirror measures text with Range#getClientRects, which jsdom does not
+// implement; an empty list collapses the measurement instead of throwing.
+if (!Range.prototype.getClientRects) {
+  Range.prototype.getClientRects = (() =>
+    ({ length: 0, item: () => null }) as unknown as DOMRectList) as typeof Range.prototype.getClientRects;
+}
+
+// Download helpers create an anchor and click it. jsdom has no navigation, so
+// its default action only logs "Not implemented: navigation". Cancel it for
+// download links; real browsers still save the file.
+document.addEventListener(
+  "click",
+  (event) => {
+    const target = event.target as Element | null;
+    if (target?.closest?.("a[download]")) event.preventDefault();
+  },
+  true,
+);

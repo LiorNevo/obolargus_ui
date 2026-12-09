@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import type { NavigationEntry } from "lx_client/js/navigation/types";
@@ -52,7 +52,7 @@ const navigation: NavigationEntry[] = [
 ];
 
 describe("AppLayout navigation groups", () => {
-  it("groups data and automation destinations and keeps direct links", () => {
+  it("groups data and automation destinations and keeps direct links", async () => {
     render(
       <QueryClientProvider client={createQueryClient({ retry: false })}>
         <MemoryRouter initialEntries={["/data-load"]}>
@@ -64,6 +64,9 @@ describe("AppLayout navigation groups", () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
+
+    // Flush the Morpheus provider's mount-time status sync before asserting.
+    await act(async () => {});
 
     expect(screen.getByRole("button", { name: /Data/ })).toBeInTheDocument();
     expect(
