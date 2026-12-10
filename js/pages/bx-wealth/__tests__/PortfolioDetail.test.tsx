@@ -34,9 +34,32 @@ describe("PortfolioDetail", () => {
     ).toBeInTheDocument();
   });
 
+  it("reports partial coverage without zero-filling the value", () => {
+    render(
+      <PortfolioDetail
+        detail={{
+          ...bxUnitsDetailFixture,
+          summary: {
+            ...bxUnitsDetailFixture.summary,
+            value: null,
+            coverage: "partial",
+            components: [],
+            unpriced: ["missing-asset"],
+            unpriced_names: ["Missing asset"],
+          },
+        }}
+      />,
+    );
+    expect(screen.getByText("Partial valuation")).toBeInTheDocument();
+    expect(screen.getByText(/Missing asset/)).toBeInTheDocument();
+    expect(screen.getAllByText("Not reported").length).toBeGreaterThan(0);
+  });
+
   it("names missing monetary values explicitly", () => {
     render(<PortfolioDetail detail={bxUnitsDetailFixture} />);
     expect(screen.getAllByText("Not reported").length).toBeGreaterThan(0);
+    expect(screen.getByText("Value")).toBeInTheDocument();
+    expect(screen.getByText("$331,370.00")).toBeInTheDocument();
     expect(
       screen.getByText("No valuations recorded for this portfolio."),
     ).toBeInTheDocument();

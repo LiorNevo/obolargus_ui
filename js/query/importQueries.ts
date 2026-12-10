@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  approveAllImportRecords,
   commitImport,
   createImportSession,
   decideImportSubject,
@@ -97,6 +98,18 @@ export function useDownloadImportFileMutation() {
   return useMutation({
     mutationFn: (input: { sessionId: string; fileId: string }) =>
       downloadImportFile(input.sessionId, input.fileId),
+  });
+}
+
+export function useApproveAllImportRecordsMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (sessionId: string) => approveAllImportRecords(sessionId),
+    onSuccess: (_result, sessionId) => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.imports.preview(sessionId),
+      });
+    },
   });
 }
 

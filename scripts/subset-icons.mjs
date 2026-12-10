@@ -33,6 +33,7 @@ const ICONS = [
   "article",
   "assignment",
   "bar_chart",
+  "block",
   "bolt",
   "bug_report",
   "calendar_today",

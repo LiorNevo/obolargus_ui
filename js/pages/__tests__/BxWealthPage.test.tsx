@@ -65,7 +65,7 @@ describe("BxWealthPage shell", () => {
     expect(
       await screen.findByRole("heading", { name: "BX Wealth", level: 1 }),
     ).toBeInTheDocument();
-    expect(await screen.findByText(/reported as of/)).toBeInTheDocument();
+    expect(await screen.findByText(/value as of/)).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Portfolios" })).toHaveAttribute(
       "aria-selected",
       "true",

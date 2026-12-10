@@ -1,4 +1,5 @@
 import {
+  approveAllImportRecords,
   commitImport,
   createImportSession,
   decideImportSubject,
@@ -37,6 +38,7 @@ describe("imports API", () => {
     await createImportSession("upload", "schwab");
     fetchMock.mockImplementation(async () => jsonResponse({ status: "recorded" }));
     await decideImportSubject("session-1", "record", "record-1", "approve", "ok");
+    await approveAllImportRecords("session-1");
     fetchMock.mockImplementation(async () => jsonResponse({ commit_id: "commit-1" }));
     await commitImport("session-1");
     fetchMock.mockImplementation(async () => jsonResponse({ status: "discarded" }));

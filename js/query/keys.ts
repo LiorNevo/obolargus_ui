@@ -43,9 +43,12 @@ export const queryKeys = {
 
   bxWealth: {
     status: () => ["bx-wealth", "status"] as const,
-    hierarchy: () => ["bx-wealth", "portfolio-hierarchy"] as const,
-    portfolio: (portfolioId: string) =>
-      ["bx-wealth", "portfolio", portfolioId] as const,
+    hierarchy: (params?: { asOf?: string | null; knownAsOf?: string | null }) =>
+      ["bx-wealth", "portfolio-hierarchy", params ?? {}] as const,
+    portfolio: (
+      portfolioId: string,
+      params?: { asOf?: string | null; knownAsOf?: string | null },
+    ) => ["bx-wealth", "portfolio", portfolioId, params ?? {}] as const,
     documents: (filters?: Record<string, string>) =>
       ["bx-wealth", "documents", filters ?? {}] as const,
     documentContent: (documentId: string) =>

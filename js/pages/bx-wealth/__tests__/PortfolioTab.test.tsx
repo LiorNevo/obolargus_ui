@@ -40,6 +40,7 @@ describe("PortfolioTab", () => {
     ).toBeInTheDocument();
     expect(mocked.fetchBxWealthPortfolio).toHaveBeenCalledWith(
       "root",
+      { asOf: null, knownAsOf: null },
       expect.anything(),
     );
   });
@@ -51,6 +52,23 @@ describe("PortfolioTab", () => {
     ).toBeInTheDocument();
     expect(mocked.fetchBxWealthPortfolio).toHaveBeenCalledWith(
       "brepx",
+      { asOf: null, knownAsOf: null },
+      expect.anything(),
+    );
+  });
+
+  it("passes the selected as-of date into both reads", async () => {
+    renderAt("/?as_of=2026-10-15&known_as_of=2026-11-01");
+    expect(
+      await screen.findByRole("heading", { name: "BX Wealth", level: 2 }),
+    ).toBeInTheDocument();
+    expect(mocked.fetchBxWealthHierarchy).toHaveBeenCalledWith(
+      { asOf: "2026-10-15", knownAsOf: "2026-11-01" },
+      expect.anything(),
+    );
+    expect(mocked.fetchBxWealthPortfolio).toHaveBeenCalledWith(
+      "root",
+      { asOf: "2026-10-15", knownAsOf: "2026-11-01" },
       expect.anything(),
     );
   });

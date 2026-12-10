@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { Alert } from "lx_client/js/components/Alert";
 import { Button } from "lx_client/js/components/Button";
+import { Input } from "lx_client/js/components/Input";
 import { Skeleton } from "lx_client/js/components/Skeleton";
 import {
   useBxWealthHierarchyQuery,
@@ -9,6 +10,7 @@ import {
 import type { BxWealthPortfolioNode } from "../../types/bxWealth";
 import { PortfolioDetail } from "./PortfolioDetail";
 import { PortfolioNavigator } from "./PortfolioNavigator";
+import { formatDate } from "./format";
 
 function containsNode(
   node: BxWealthPortfolioNode,
@@ -20,8 +22,14 @@ function containsNode(
 
 /** Portfolio section: navigator plus selected detail. */
 export function PortfolioTab() {
-  const [searchParams] = useSearchParams();
-  const hierarchy = useBxWealthHierarchyQuery();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const asOf = searchParams.get("as_of") ?? "";
+  const knownAsOf = searchParams.get("known_as_of") ?? "";
+  const timeParams = {
+    asOf: asOf || null,
+    knownAsOf: knownAsOf || null,
+  };
+  const hierarchy = useBxWealthHierarchyQuery(timeParams);
   const root = hierarchy.data?.root ?? null;
   const requestedId = searchParams.get("portfolio");
   const requestedIsKnown = Boolean(
@@ -33,11 +41,58 @@ export function PortfolioTab() {
       : root?.portfolio_id ?? null;
   const detail = useBxWealthPortfolioQuery(
     requestedId && !requestedIsKnown ? null : selectedId,
+    timeParams,
+  );
+
+  const setTimeParam = (key: string, value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setSearchParams(next, { replace: true });
+  };
+
+  const clearTime = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("as_of");
+    next.delete("known_as_of");
+    setSearchParams(next, { replace: true });
+  };
+
+  const timeControls = (
+    <div className="bxw_time_travel">
+      <Input
+        id="bxw-portfolio-as-of"
+        label="As of"
+        type="date"
+        value={asOf}
+        onChange={(value) => setTimeParam("as_of", value)}
+      />
+      <Input
+        id="bxw-portfolio-known-as-of"
+        label="Known as of"
+        type="date"
+        value={knownAsOf}
+        onChange={(value) => setTimeParam("known_as_of", value)}
+      />
+      <Button
+        variant="secondary"
+        onClick={clearTime}
+        disabled={!asOf && !knownAsOf}
+      >
+        Latest
+      </Button>
+      <p className="bxw_time_travel_caption">
+        {hierarchy.data?.known_as_of
+          ? `Values as of ${formatDate(hierarchy.data.as_of)}, known as of ${formatDate(hierarchy.data.known_as_of)}.`
+          : `Values as of ${formatDate(hierarchy.data?.as_of)} with latest knowledge.`}
+      </p>
+    </div>
   );
 
   if (hierarchy.isPending && !hierarchy.data) {
     return (
       <div className="bxw_split">
+        {timeControls}
         <div className="bxw_panel">
           <Skeleton height="2rem" width="40%" />
           <Skeleton lines={8} height="1.5rem" />
@@ -52,27 +107,33 @@ export function PortfolioTab() {
 
   if (hierarchy.isError) {
     return (
-      <Alert
-        tone="error"
-        title="Portfolio hierarchy unavailable"
-        action={
-          <Button variant="secondary" onClick={() => void hierarchy.refetch()}>
-            Retry
-          </Button>
-        }
-      >
-        The portfolio hierarchy could not be loaded. Check the database and the
-        approved migration package.
-      </Alert>
+      <div className="bxw_split">
+        {timeControls}
+        <Alert
+          tone="error"
+          title="Portfolio hierarchy unavailable"
+          action={
+            <Button variant="secondary" onClick={() => void hierarchy.refetch()}>
+              Retry
+            </Button>
+          }
+        >
+          The portfolio hierarchy could not be loaded. Check the database and the
+          approved migration package.
+        </Alert>
+      </div>
     );
   }
 
   if (!root) {
     return (
-      <Alert tone="neutral" title="No portfolios loaded">
-        The reference portfolio hierarchy has not been seeded yet. Apply the
-        approved migration package, then reload this page.
-      </Alert>
+      <div className="bxw_split">
+        {timeControls}
+        <Alert tone="neutral" title="No portfolios at this date">
+          No portfolio existed at the selected date, or the reference hierarchy
+          has not been seeded yet.
+        </Alert>
+      </div>
     );
   }
 
@@ -85,10 +146,11 @@ export function PortfolioTab() {
 
   return (
     <div className="bxw_split">
+      {timeControls}
       <PortfolioNavigator
         root={root}
         selectedId={selectedId ?? root.portfolio_id}
-        asOf={hierarchy.data?.as_of_date ?? null}
+        asOf={hierarchy.data?.as_of ?? null}
       />
       <div className="bxw_detail_column">
         {requestedId && !requestedIsKnown ? (
@@ -101,7 +163,8 @@ export function PortfolioTab() {
               </Link>
             }
           >
-            The selected portfolio is no longer in the hierarchy.
+            The selected portfolio is no longer in the selected historical
+            hierarchy.
           </Alert>
         ) : detail.isPending && !detail.data ? (
           <div className="bxw_panel" aria-busy="true">

@@ -46,15 +46,18 @@ export function BxWealthPage() {
   );
   const ActiveSection = BX_WEALTH_SECTIONS[selectedIndex]?.component;
   const status = useBxWealthStatusQuery();
-  const hierarchy = useBxWealthHierarchyQuery();
+  const hierarchy = useBxWealthHierarchyQuery({
+    asOf: searchParams.get("as_of"),
+    knownAsOf: searchParams.get("known_as_of"),
+  });
 
   const snapshot = useMemo(() => {
     const root = hierarchy.data?.root ?? null;
     const lastApproved = status.data?.last_approved_dataset ?? null;
     return [
       {
-        label: "Reported value",
-        value: formatMoneyOrNotReported(hierarchy.data?.reported_value),
+        label: "Value",
+        value: formatMoneyOrNotReported(hierarchy.data?.value),
       },
       {
         label: "Remaining capital",
@@ -71,7 +74,7 @@ export function BxWealthPage() {
       },
       {
         label: "As of",
-        value: formatDate(hierarchy.data?.as_of_date),
+        value: formatDate(hierarchy.data?.as_of),
       },
     ];
   }, [hierarchy.data, status.data]);

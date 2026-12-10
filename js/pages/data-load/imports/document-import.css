@@ -149,6 +149,23 @@
   }
 }
 
+.document-import__blocked_by {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 12rem;
+}
+
+.document-import__record_actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
 .document-import__sessions {
   display: flex;
   flex-direction: column;

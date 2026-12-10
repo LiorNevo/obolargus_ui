@@ -34,6 +34,10 @@ beforeEach(() => {
     files: [],
   });
   mocked.discardImport.mockResolvedValue({ status: "discarded" });
+  mocked.approveAllImportRecords.mockResolvedValue({
+    status: "recorded",
+    approved: 1,
+  });
   mocked.updateImportSource.mockResolvedValue({
     watched_folder: "/tmp/imports",
   });
@@ -57,6 +61,29 @@ describe("DocumentImportSection", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     expect(await screen.findByText("transaction")).toBeInTheDocument();
     expect(screen.getByText("Commit import")).toBeInTheDocument();
+  });
+
+  it("renders committed session counts without crashing", async () => {
+    mocked.fetchImportSessions.mockResolvedValue({
+      items: [
+        {
+          ...sessionFixture,
+          status: "complete",
+          phase: "committed",
+          counts: {
+            records: { position: 414 },
+            created: 0,
+            updated: 0,
+            skipped: 0,
+          },
+        },
+      ],
+      total: 1,
+      limit: 50,
+      offset: 0,
+    });
+    renderWithQueryClient(<DocumentImportSection />);
+    expect(await screen.findByText("414 records")).toBeInTheDocument();
   });
 
   it("opens the file picker and shows the empty history state", async () => {
@@ -182,7 +209,7 @@ describe("DocumentImportSection", () => {
     await screen.findByText("review");
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     await screen.findByText("transaction");
-    fireEvent.click(screen.getByRole("button", { name: "exclude" }));
+    fireEvent.click(screen.getByRole("button", { name: "Exclude" }));
     await waitFor(() =>
       expect(mocked.decideImportSubject).toHaveBeenCalledWith(
         "session-1",
@@ -192,6 +219,19 @@ describe("DocumentImportSection", () => {
         "owner exclude",
       ),
     );
+  });
+
+  it("approves every staged record at once", async () => {
+    renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("review");
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Approve all" }),
+    );
+    await waitFor(() =>
+      expect(mocked.approveAllImportRecords).toHaveBeenCalledWith("session-1"),
+    );
+    expect(await screen.findByText("Approved 1 record(s).")).toBeInTheDocument();
   });
 
   it("downloads a source file", async () => {
@@ -218,6 +258,37 @@ describe("DocumentImportSection", () => {
       ),
     );
     expect(createObjectURL).toHaveBeenCalled();
+  });
+
+  it("shows which upload blocked a duplicate file", async () => {
+    const blockerSession = "11111111-2222-3333-4444-555555555555";
+    mocked.fetchImportPreview.mockResolvedValueOnce({
+      ...previewFixture,
+      files: [
+        {
+          ...previewFixture.files[0],
+          status: "duplicate",
+          duplicate_of: "file-0",
+          blocked_by_display_filename: "earlier-schwab.csv",
+          blocked_by_session_id: blockerSession,
+          blocked_by_session_status: "complete",
+          blocked_by_created_at: "2026-11-01T00:00:00Z",
+        },
+      ],
+      records: [],
+      record_counts: {},
+      can_commit: false,
+    });
+    renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("review");
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(await screen.findByRole("tab", { name: /Files/ }));
+    expect(await screen.findByText("earlier-schwab.csv")).toBeInTheDocument();
+    expect(screen.getByText(/Session 11111111/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Open" }));
+    await waitFor(() =>
+      expect(mocked.fetchImportPreview).toHaveBeenCalledWith(blockerSession),
+    );
   });
 
   it("disables commit when blocking exceptions remain", async () => {

@@ -47,7 +47,7 @@ const fund = (
   node_kind: "root" | "strategy" | "fund" | "corporate_equity",
   strategy: string | null,
   fund_code: string | null,
-  reported_value: string | null,
+  value: string | null,
   remaining_invested_capital: string | null,
   children: BxWealthPortfolioNode[] = [],
 ): BxWealthPortfolioNode => ({
@@ -57,9 +57,14 @@ const fund = (
   strategy,
   fund_code,
   status: "active",
-  reported_value,
+  value,
+  value_source: children.length ? "aggregate" : "valuation",
+  value_as_of: asOf,
+  known_at: "2026-11-18T14:31:44Z",
   remaining_invested_capital,
-  as_of_date: asOf,
+  coverage: "complete",
+  unpriced_children: [],
+  unpriced_names: [],
   children,
 });
 
@@ -80,13 +85,17 @@ export const hierarchyFixture: BxWealthPortfolioHierarchy = {
       fund("betp", "BETP", "fund", "private_credit", "BETP", "2375432.10", "800000.00"),
     ]),
   ]),
-  reported_value: "48765432.10",
-  as_of_date: asOf,
+  as_of: asOf,
+  known_as_of: null,
   currency: "USD",
+  coverage: "complete",
+  value: "48765432.10",
 };
 
 /** BREP X detail fixture with one missing period. */
 export const brepXDetailFixture: BxWealthPortfolioDetail = {
+  as_of: asOf,
+  known_as_of: null,
   portfolio: {
     portfolio_id: "brepx",
     name: "BREP X",
@@ -95,10 +104,16 @@ export const brepXDetailFixture: BxWealthPortfolioDetail = {
     status: "active",
   },
   summary: {
-    reported_value: "18400000.00",
+    value: "18400000.00",
+    value_source: "valuation",
+    value_as_of: asOf,
+    known_at: "2026-11-18T14:31:44Z",
     remaining_invested_capital: "6200000.00",
-    as_of_date: asOf,
+    coverage: "complete",
     currency: "USD",
+    components: [],
+    unpriced: [],
+    unpriced_names: [],
   },
   contributions: [
     {
@@ -170,10 +185,16 @@ export const rootDetailFixture: BxWealthPortfolioDetail = {
     status: "active",
   },
   summary: {
-    reported_value: "48765432.10",
+    value: "48765432.10",
+    value_source: "aggregate",
+    value_as_of: asOf,
+    known_at: "2026-11-18T14:31:44Z",
     remaining_invested_capital: "16320114.55",
-    as_of_date: asOf,
+    coverage: "complete",
     currency: "USD",
+    components: [],
+    unpriced: [],
+    unpriced_names: [],
   },
   contributions: [],
   distributions: [],
@@ -183,6 +204,8 @@ export const rootDetailFixture: BxWealthPortfolioDetail = {
 
 /** BX Units detail fixture with missing monetary values. */
 export const bxUnitsDetailFixture: BxWealthPortfolioDetail = {
+  as_of: "2026-12-10",
+  known_as_of: null,
   portfolio: {
     portfolio_id: "bxunits",
     name: "BX Units",
@@ -191,10 +214,26 @@ export const bxUnitsDetailFixture: BxWealthPortfolioDetail = {
     status: "active",
   },
   summary: {
-    reported_value: "8200000.00",
+    value: "331370.00",
+    value_source: "market_price",
+    value_as_of: "2026-12-09T00:00:00Z",
+    known_at: "2026-12-09T21:05:09Z",
     remaining_invested_capital: null,
-    as_of_date: asOf,
+    coverage: "complete",
     currency: "USD",
+    components: [
+      {
+        asset_id: "bx-units-asset",
+        quantity: "2549",
+        quantity_as_of: "2026-10-01",
+        price: "130.00",
+        price_source: "market_price",
+        price_as_of: "2026-12-09",
+        value: "331370.00",
+      },
+    ],
+    unpriced: [],
+    unpriced_names: [],
   },
   contributions: [],
   distributions: [],

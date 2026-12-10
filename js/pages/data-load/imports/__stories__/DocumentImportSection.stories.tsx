@@ -121,7 +121,7 @@ export const Duplicate: Story = {
       session("review", "review"),
       preview(
         "review",
-        [{ ...previewFixture.files[0], status: "duplicate", reason: "duplicate upload" }],
+        [{ ...previewFixture.files[0], status: "duplicate", reason: null, duplicate_of: "file-0", blocked_by_display_filename: "schwab.csv", blocked_by_session_id: "session-0", blocked_by_session_status: "complete", blocked_by_created_at: "2026-11-01T00:00:00Z" }],
         [
           {
             id: "exception-duplicate",

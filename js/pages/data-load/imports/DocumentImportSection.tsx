@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import { Badge } from "lx_client/js/components/Badge";
 import { Button } from "lx_client/js/components/Button";
+import { IconButton } from "lx_client/js/components/Icon";
 import { Select } from "lx_client/js/components/Select";
 import { Skeleton } from "lx_client/js/components/Skeleton";
 import { Table } from "lx_client/js/components/Table";
 import TabPanel from "lx_client/js/components/TabPanel";
 import type { TableColumnDef } from "lx_client/js/components/Table";
 import {
+  useApproveAllImportRecordsMutation,
   useCommitImportMutation,
   useCreateImportSessionMutation,
   useDecideImportSubjectMutation,
@@ -21,6 +23,7 @@ import type {
   ImportFile,
   ImportRecord,
   ImportSession,
+  ImportSessionCounts,
 } from "../../../types/imports";
 import { SourceLocationPanel } from "./SourceLocationPanel";
 import "./document-import.css";
@@ -33,6 +36,18 @@ function statusTone(
   if (status === "review" || status === "partial") return "info";
   if (status === "discarded") return "neutral";
   return "warning";
+}
+
+function sessionRecordCount(counts: ImportSessionCounts): number {
+  const records = counts.records;
+  if (typeof records === "number") return records;
+  if (records) {
+    return Object.values(records).reduce((total, value) => total + value, 0);
+  }
+  return Object.values(counts).reduce<number>(
+    (total, value) => total + (typeof value === "number" ? value : 0),
+    0,
+  );
 }
 
 function saveBlob(blob: Blob, filename: string) {
@@ -73,6 +88,7 @@ export function DocumentImportSection({
   const commit = useCommitImportMutation();
   const discard = useDiscardImportMutation();
   const decide = useDecideImportSubjectMutation();
+  const approveAll = useApproveAllImportRecordsMutation();
   const downloadFile = useDownloadImportFileMutation();
   const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
   const [reviewTab, setReviewTab] = useState(1);
@@ -130,6 +146,40 @@ export function DocumentImportSection({
         ),
       },
       {
+        id: "blocked_by",
+        header: "Blocked by",
+        cell: ({ row }) => {
+          const file = row.original;
+          if (!file.duplicate_of) return "—";
+          const blockerSession = file.blocked_by_session_id;
+          const uploadedAt = file.blocked_by_created_at
+            ? new Date(file.blocked_by_created_at).toLocaleString()
+            : null;
+          return (
+            <div className="document-import__blocked_by">
+              <span>{file.blocked_by_display_filename ?? "Earlier upload"}</span>
+              <span className="document-import__muted">
+                {blockerSession
+                  ? `Session ${blockerSession.slice(0, 8)}`
+                  : "Unknown session"}
+                {file.blocked_by_session_status
+                  ? ` · ${file.blocked_by_session_status}`
+                  : ""}
+                {uploadedAt ? ` · ${uploadedAt}` : ""}
+              </span>
+              {blockerSession ? (
+                <Button
+                  variant="secondary"
+                  onClick={() => selectSession(blockerSession)}
+                >
+                  Open
+                </Button>
+              ) : null}
+            </div>
+          );
+        },
+      },
+      {
         id: "size",
         header: "Size",
         cell: ({ row }) => `${Math.ceil(row.original.size_bytes / 1024)} KB`,
@@ -158,7 +208,7 @@ export function DocumentImportSection({
         ),
       },
     ],
-    [selectedId, downloadFile],
+    [selectedId, downloadFile, selectSession],
   );
 
   const recordColumns = useMemo<TableColumnDef<ImportRecord>[]>(
@@ -187,10 +237,39 @@ export function DocumentImportSection({
         header: "Decision",
         cell: ({ row }) => (
           <span className="document-import__decisions">
-            {(["approve", "exclude", "defer"] as const).map((decision) => (
-              <Button
-                key={decision}
-                variant="secondary"
+            {(
+              [
+                {
+                  decision: "approve",
+                  icon: "check_circle",
+                  label: "Approve",
+                  status: "approved",
+                },
+                {
+                  decision: "exclude",
+                  icon: "block",
+                  label: "Exclude",
+                  status: "excluded",
+                },
+                {
+                  decision: "defer",
+                  icon: "schedule",
+                  label: "Defer",
+                  status: "deferred",
+                },
+              ] as const
+            ).map((action) => (
+              <IconButton
+                key={action.decision}
+                icon={action.icon}
+                label={action.label}
+                variant={
+                  row.original.status === action.status
+                    ? action.decision === "exclude"
+                      ? "danger"
+                      : "primary"
+                    : "ghost"
+                }
                 disabled={!selectedId || decide.isPending}
                 onClick={() => {
                   if (!selectedId) return;
@@ -199,10 +278,10 @@ export function DocumentImportSection({
                       sessionId: selectedId,
                       subjectType: "record",
                       subjectId: row.original.id,
-                      decision,
-                      reason: `owner ${decision}`,
+                      decision: action.decision,
+                      reason: `owner ${action.decision}`,
                     })
-                    .then(() => setMessage(`Decision recorded: ${decision}.`))
+                    .then(() => setMessage(`Decision recorded: ${action.decision}.`))
                     .catch((error: unknown) =>
                       setMessage(
                         error instanceof Error
@@ -211,9 +290,7 @@ export function DocumentImportSection({
                       ),
                     );
                 }}
-              >
-                {decision}
-              </Button>
+              />
             ))}
           </span>
         ),
@@ -223,6 +300,9 @@ export function DocumentImportSection({
   );
 
   const busy = createSession.isPending || uploadFiles.isPending;
+  const stagedRecordCount =
+    preview.data?.records.filter((record) => record.status === "staged").length ??
+    0;
   const blockingExceptions =
     preview.data?.exceptions.filter(
       (exception) => exception.severity === "blocking",
@@ -337,16 +417,19 @@ export function DocumentImportSection({
                     <span>
                       {session.adapter_id ?? session.kind.replaceAll("_", " ")}
                     </span>
-                    <span>{session.counts.files ?? "—"} files</span>
                     <span>
-                      {session.counts.records ??
-                        Object.values(session.counts).reduce(
-                          (total, value) => total + Number(value),
-                          0,
-                        )}{" "}
-                      records
+                      {typeof session.counts.files === "number"
+                        ? session.counts.files
+                        : "—"}{" "}
+                      files
                     </span>
-                    <span>{session.counts.exceptions ?? "—"} exceptions</span>
+                    <span>{sessionRecordCount(session.counts)} records</span>
+                    <span>
+                      {typeof session.counts.exceptions === "number"
+                        ? session.counts.exceptions
+                        : "—"}{" "}
+                      exceptions
+                    </span>
                   </div>
                   <Button
                     variant="secondary"
@@ -470,16 +553,51 @@ export function DocumentImportSection({
                       <p>No files in this import.</p>
                     )
                   ) : reviewTab === 1 ? (
-                    <Table
-                      tableKey={`document-import-records-${selectedId}`}
-                      columns={recordColumns}
-                      data={preview.data.records}
-                      enableSorting={false}
-                      enableFiltering
-                      enablePagination
-                      enableColumnCustomization={false}
-                      pageSize={10}
-                    />
+                    <div className="document-import__records">
+                      <div className="document-import__record_actions">
+                        <span className="document-import__muted">
+                          {stagedRecordCount} staged record
+                          {stagedRecordCount === 1 ? "" : "s"}
+                        </span>
+                        <Button
+                          variant="secondary"
+                          disabled={
+                            !selectedId ||
+                            approveAll.isPending ||
+                            stagedRecordCount === 0
+                          }
+                          onClick={() => {
+                            if (!selectedId) return;
+                            void approveAll
+                              .mutateAsync(selectedId)
+                              .then((result) =>
+                                setMessage(
+                                  `Approved ${result.approved} record(s).`,
+                                ),
+                              )
+                              .catch((error: unknown) =>
+                                setMessage(
+                                  error instanceof Error
+                                    ? error.message
+                                    : "Approve all failed.",
+                                ),
+                              );
+                          }}
+                        >
+                          {approveAll.isPending ? "Approving…" : "Approve all"}
+                        </Button>
+                      </div>
+                      <Table
+                        tableKey={`document-import-records-${selectedId}`}
+                        columns={recordColumns}
+                        data={preview.data.records}
+                        enableSorting={false}
+                        enableFiltering
+                        enablePagination
+                        enableColumnCustomization={false}
+                        pageSize={10}
+                      />
+                    </div>
                   ) : preview.data.exceptions.length ? (
                     <ul className="document-import__exceptions">
                       {preview.data.exceptions.map((exception) => (

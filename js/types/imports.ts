@@ -8,6 +8,15 @@ export interface ImportAdapter {
   capabilities: { bootstrap: boolean; runtime: boolean };
 }
 
+/** Session counters: staging uses record-type keys, commit adds nested counts. */
+export interface ImportSessionCounts {
+  [key: string]: number | Record<string, number> | undefined;
+  records?: number | Record<string, number>;
+  created?: number;
+  updated?: number;
+  skipped?: number;
+}
+
 export interface ImportSession {
   id: string;
   owner_id: string;
@@ -17,7 +26,7 @@ export interface ImportSession {
   status: string;
   phase: string;
   inputs: Record<string, unknown>;
-  counts: Record<string, number>;
+  counts: ImportSessionCounts;
   totals: Record<string, string>;
   error: string | null;
   started_at: string | null;
@@ -35,6 +44,11 @@ export interface ImportFile {
   validated_mime_type: string;
   status: string;
   reason: string | null;
+  duplicate_of: string | null;
+  blocked_by_display_filename: string | null;
+  blocked_by_session_id: string | null;
+  blocked_by_session_status: string | null;
+  blocked_by_created_at: string | null;
   deleted_at: string | null;
 }
 

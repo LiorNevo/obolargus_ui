@@ -23,6 +23,7 @@ import {
   startBxWealthImport,
   startBxWealthOrganize,
 } from "../api/bxWealth";
+import type { BxWealthTimeParams } from "../api/bxWealth";
 import { queryKeys } from "./keys";
 
 /** Cache options for the BX Wealth status read. */
@@ -41,20 +42,23 @@ export function useBxWealthStatusQuery() {
 }
 
 /** Reads the portfolio hierarchy. */
-export function useBxWealthHierarchyQuery() {
+export function useBxWealthHierarchyQuery(params?: BxWealthTimeParams) {
   return useQuery({
-    queryKey: queryKeys.bxWealth.hierarchy(),
-    queryFn: ({ signal }) => fetchBxWealthHierarchy(signal),
+    queryKey: queryKeys.bxWealth.hierarchy(params),
+    queryFn: ({ signal }) => fetchBxWealthHierarchy(params, signal),
     staleTime: 15_000,
   });
 }
 
 /** Reads one portfolio. */
-export function useBxWealthPortfolioQuery(portfolioId: string | null) {
+export function useBxWealthPortfolioQuery(
+  portfolioId: string | null,
+  params?: BxWealthTimeParams,
+) {
   return useQuery({
-    queryKey: queryKeys.bxWealth.portfolio(portfolioId ?? "none"),
+    queryKey: queryKeys.bxWealth.portfolio(portfolioId ?? "none", params),
     queryFn: ({ signal }) =>
-      fetchBxWealthPortfolio(portfolioId as string, signal),
+      fetchBxWealthPortfolio(portfolioId as string, params, signal),
     enabled: Boolean(portfolioId),
     staleTime: 15_000,
   });

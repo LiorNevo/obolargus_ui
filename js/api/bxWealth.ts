@@ -59,22 +59,41 @@ export async function fetchBxWealthStatus(
   );
 }
 
+/** Optional time-travel parameters for BX portfolio reads. */
+export interface BxWealthTimeParams {
+  asOf?: string | null;
+  knownAsOf?: string | null;
+}
+
+function portfolioQuery(params?: BxWealthTimeParams): string {
+  const query = new URLSearchParams();
+  if (params?.asOf) query.set("as_of", params.asOf);
+  if (params?.knownAsOf) query.set("known_as_of", params.knownAsOf);
+  const text = query.toString();
+  return text ? `?${text}` : "";
+}
+
 /** Reads the portfolio hierarchy. */
 export async function fetchBxWealthHierarchy(
+  params?: BxWealthTimeParams,
   signal?: AbortSignal,
 ): Promise<BxWealthPortfolioHierarchy> {
   return readJson(
-    await apiFetch("/bx-wealth/portfolios", { signal }),
+    await apiFetch(`/bx-wealth/portfolios${portfolioQuery(params)}`, { signal }),
   );
 }
 
 /** Reads one portfolio. */
 export async function fetchBxWealthPortfolio(
   portfolioId: string,
+  params?: BxWealthTimeParams,
   signal?: AbortSignal,
 ): Promise<BxWealthPortfolioDetail> {
   return readJson(
-    await apiFetch(`/bx-wealth/portfolios/${portfolioId}`, { signal }),
+    await apiFetch(
+      `/bx-wealth/portfolios/${portfolioId}${portfolioQuery(params)}`,
+      { signal },
+    ),
   );
 }
 

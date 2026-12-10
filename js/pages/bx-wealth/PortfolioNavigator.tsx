@@ -79,7 +79,7 @@ function PortfolioRow({
           </small>
         </Link>
         <span className="bxw_tree_value">
-          {formatMoney(node.reported_value, "Not reported")}
+          {formatMoney(node.value, "Not valued")}
         </span>
       </div>
       {hasChildren && open ? (
@@ -141,7 +141,7 @@ export function PortfolioNavigator({
           <div>
             <h2>Portfolios</h2>
             <p className="bxw_muted">
-              {formatMoney(root.reported_value)} reported
+              {formatMoney(root.value)} value
               {asOf ? ` as of ${formatDate(asOf)}` : ""}
             </p>
           </div>
@@ -165,7 +165,7 @@ export function PortfolioNavigator({
         <div>
           <h2>Portfolios</h2>
           <p className="bxw_muted">
-            {formatMoney(root.reported_value)} reported
+            {formatMoney(root.value)} value
             {asOf ? ` as of ${formatDate(asOf)}` : ""}
           </p>
         </div>

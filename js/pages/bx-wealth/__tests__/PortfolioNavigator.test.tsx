@@ -9,7 +9,7 @@ function renderNavigator(selectedId = "root") {
       <PortfolioNavigator
         root={hierarchyFixture.root!}
         selectedId={selectedId}
-        asOf={hierarchyFixture.as_of_date}
+        asOf={hierarchyFixture.as_of}
       />
     </MemoryRouter>,
   );

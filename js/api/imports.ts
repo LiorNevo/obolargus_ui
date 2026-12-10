@@ -108,6 +108,23 @@ export async function decideImportSubject(
   );
 }
 
+/** Approve every staged record in one session. */
+export async function approveAllImportRecords(
+  sessionId: string,
+): Promise<{ status: string; approved: number }> {
+  return readJson(
+    await apiFetch(`/imports/${sessionId}/decisions`, {
+      method: "POST",
+      body: JSON.stringify({
+        subject_type: "record",
+        decision: "approve",
+        reason: "owner approved all",
+        all: true,
+      }),
+    }),
+  );
+}
+
 export async function commitImport(
   sessionId: string,
 ): Promise<ImportCommitReport> {

@@ -12,6 +12,7 @@ import type {
   BxWealthValuation,
 } from "../../types/bxWealth";
 import {
+  formatCount,
   formatDate,
   formatMoney,
   formatMoneyOrNotReported,
@@ -244,10 +245,12 @@ export function PortfolioDetail({ detail }: { detail: BxWealthPortfolioDetail })
         ariaLabel={`${portfolio.name} summary`}
         items={[
           {
-            label: "Reported value",
-            value: formatMoneyOrNotReported(summary.reported_value),
-            hint: summary.as_of_date
-              ? `as of ${formatDate(summary.as_of_date)}`
+            label: "Value",
+            value: formatMoneyOrNotReported(summary.value),
+            hint: summary.value_as_of
+              ? `as of ${formatDate(summary.value_as_of)}${
+                  summary.value_source ? ` · ${humanizeLabel(summary.value_source)}` : ""
+                }`
               : undefined,
           },
           {
@@ -259,6 +262,48 @@ export function PortfolioDetail({ detail }: { detail: BxWealthPortfolioDetail })
           { label: "Currency", value: summary.currency },
         ]}
       />
+
+      {summary.coverage !== "complete" ? (
+        <Alert
+          tone="warning"
+          title={
+            summary.coverage === "none" ? "Not valued" : "Partial valuation"
+          }
+        >
+          {summary.value === null
+            ? `This portfolio has no value at the selected date${
+                summary.unpriced_names.length > 0
+                  ? `: ${summary.unpriced_names.join(", ")}`
+                  : ""
+              }.`
+            : `${summary.unpriced.length} component(s) could not be valued at the selected date${
+                summary.unpriced_names.length > 0
+                  ? `: ${summary.unpriced_names.join(", ")}`
+                  : ""
+              }.`}
+        </Alert>
+      ) : null}
+
+      {summary.components.length > 0 ? (
+        <div className="bxw_components">
+          <h3>Valuation components</h3>
+          <ul>
+            {summary.components.map((component) => (
+              <li key={component.asset_id}>
+                {formatCount(Number(component.quantity))} units (
+                {formatDate(component.quantity_as_of)}) ×{" "}
+                {formatMoney(component.price)} (
+                {formatDate(component.price_as_of)}) ={" "}
+                {formatMoney(component.value)}
+                <span className="bxw_muted">
+                  {" "}
+                  · {humanizeLabel(component.price_source)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {detail.missing_periods.length > 0 ? (
         <Alert tone="warning" title="Missing valuation periods">
