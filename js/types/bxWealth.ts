@@ -102,6 +102,10 @@ export interface BxWealthValuationComponent {
   quantity_as_of: string;
   price: string;
   price_source: string;
+  /** Reporting source id, when the server supplies it. */
+  price_source_id?: string;
+  /** Adjustment basis of the price, when the server supplies it. */
+  price_adjustment?: string;
   price_as_of: string;
   value: string;
 }
