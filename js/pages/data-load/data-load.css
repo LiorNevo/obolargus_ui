@@ -597,8 +597,8 @@ button.obolargus_search_result_toggle.lx_client_button:hover {
   .lx_client_tab_panel_main_view {
   flex: 1 1 auto;
   min-height: 0;
-  padding: 0;
-  border: 0;
+  box-sizing: border-box;
+  padding: var(--space-3);
   background: transparent;
   overflow: auto;
   box-shadow: none;
@@ -757,7 +757,7 @@ button.obolargus_search_result_toggle.lx_client_button:hover {
 /* Page-level tabs need content-width labels instead of the 100px editor tabs. */
 .obolargus_data_load_tabs .lx_client_tab_panel_headers_container {
   height: auto;
-  min-height: 34px;
+  min-height: var(--action-size);
 }
 
 .obolargus_data_load_tabs .lx_client_tab_header_container {

@@ -17,6 +17,15 @@
   gap: 1px;
 }
 
+/* Only the top-level tree scrolls; nested branches must not create nested
+   scroll regions or push the tab body into a scroll. */
+.bxw_navigator > .bxw_tree {
+  max-height: 40vh;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
 .bxw_tree_node {
   margin: 0;
   min-width: 0;
@@ -148,6 +157,7 @@
 
 .bxw_time_travel > :first-child,
 .bxw_time_travel > :nth-child(2) {
+  flex: 0 1 12rem;
   min-width: 10rem;
 }
 
@@ -162,6 +172,12 @@
   .bxw_time_travel {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .bxw_time_travel > :first-child,
+  .bxw_time_travel > :nth-child(2) {
+    flex: 0 0 auto;
+    width: 100%;
   }
 }
 

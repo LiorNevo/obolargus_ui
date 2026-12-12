@@ -91,13 +91,15 @@
 }
 
 /* The active section owns the remaining height. Sections without a
-   table-fill region scroll here instead of growing the shell main. */
+   table-fill region scroll here instead of growing the shell main. Keep the
+   TabPanel frame and inset the section panels so their own borders do not
+   touch it. */
 .bxw_tabs.lx_client_tab_panel_container .lx_client_tab_panel_main_view {
   flex: 1 1 auto;
   height: auto;
   min-height: 0;
-  padding: 0;
-  border: 0;
+  box-sizing: border-box;
+  padding: var(--space-3);
   background: transparent;
   overflow: hidden;
 }
@@ -128,6 +130,34 @@
   flex: 1 1 0;
   height: auto;
   min-height: 0;
+}
+
+/* Desktop tab body has a definite height: both columns hand their remaining
+   space to an internal scroll region instead of growing the tab panel. */
+@media (min-width: 1024px) {
+  .bxw_tabs .bxw_split {
+    flex: 1 1 auto;
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .bxw_tabs .bxw_split > .bxw_navigator,
+  .bxw_tabs .bxw_split > .bxw_detail_column {
+    min-height: 0;
+  }
+
+  .bxw_tabs .bxw_navigator > .bxw_tree {
+    flex: 1 1 auto;
+    max-height: none;
+  }
+
+  .bxw_tabs .bxw_detail_column > .bxw_detail {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 
 .bxw_panel {
@@ -363,11 +393,6 @@ button.bxw_source_link:focus-visible,
 @media (max-width: 1023px) {
   .bxw_split {
     grid-template-columns: minmax(0, 1fr);
-  }
-
-  .bxw_navigator .bxw_tree {
-    max-height: 40vh;
-    overflow: auto;
   }
 }
 
