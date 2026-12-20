@@ -83,7 +83,7 @@ describe("DocumentImportSection", () => {
       offset: 0,
     });
     renderWithQueryClient(<DocumentImportSection />);
-    expect(await screen.findByText("414 records")).toBeInTheDocument();
+    expect(await screen.findByText("414")).toBeInTheDocument();
   });
 
   it("opens the file picker and shows the empty history state", async () => {

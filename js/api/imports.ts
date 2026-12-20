@@ -9,6 +9,8 @@ import type {
   ImportSession,
 } from "../types/imports";
 
+const UPLOAD_TIMEOUT_MS = 60_000;
+
 async function readJson<T>(response: Response): Promise<T> {
   if (!response.ok) {
     let message = `Import request failed with status ${response.status}`;
@@ -57,6 +59,7 @@ export async function uploadImportFiles(
     await apiFetch(`/imports/${sessionId}/files`, {
       method: "POST",
       body: form,
+      timeoutMs: UPLOAD_TIMEOUT_MS,
     }),
   );
 }

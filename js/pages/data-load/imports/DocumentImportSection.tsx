@@ -1,9 +1,11 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Badge } from "lx_client/js/components/Badge";
 import { Button } from "lx_client/js/components/Button";
 import { IconButton } from "lx_client/js/components/Icon";
 import { Select } from "lx_client/js/components/Select";
 import { Skeleton } from "lx_client/js/components/Skeleton";
+import Loading from "lx_client/js/components/Loading";
+import SplitPanel from "lx_client/js/components/SplitPanel";
 import { Table } from "lx_client/js/components/Table";
 import TabPanel from "lx_client/js/components/TabPanel";
 import type { TableColumnDef } from "lx_client/js/components/Table";
@@ -68,6 +70,27 @@ function filePicker(onFiles: (files: File[]) => void) {
   input.click();
 }
 
+/** Stack the two tables on tablet/phone; use a split panel on desktop. */
+function useStackedImportLayout(): boolean {
+  const [stacked, setStacked] = useState(
+    () =>
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(max-width: 1023px)").matches,
+  );
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return undefined;
+    }
+    const media = window.matchMedia("(max-width: 1023px)");
+    const onChange = (event: MediaQueryListEvent) => setStacked(event.matches);
+    setStacked(media.matches);
+    media.addEventListener?.("change", onChange);
+    return () => media.removeEventListener?.("change", onChange);
+  }, []);
+  return stacked;
+}
+
 /** Optional URL-backed session selection. */
 export interface DocumentImportSectionProps {
   /** Session selected by the page (for example `?session=`). */
@@ -96,6 +119,7 @@ export function DocumentImportSection({
   const [adapterId, setAdapterId] = useState("");
   const [dragging, setDragging] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const stacked = useStackedImportLayout();
   const selectedId =
     selectedSessionId !== undefined ? selectedSessionId : localSelectedId;
   const selectSession = (sessionId: string | null) => {
@@ -103,6 +127,9 @@ export function DocumentImportSection({
     onSelectSession?.(sessionId);
   };
   const preview = useImportPreviewQuery(selectedId);
+  const sessionReviewable =
+    preview.data?.session.status === "review" ||
+    preview.data?.session.status === "partial";
 
   const adapterOptions = useMemo(
     () => [
@@ -124,10 +151,50 @@ export function DocumentImportSection({
       selectSession(session.id);
       setMessage(`${files.length} file(s) uploaded and staged.`);
       void sessions.refetch();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Upload failed.");
+    } catch {
+      // Mutation state renders the single upload error below.
     }
   };
+
+  const sessionColumns = useMemo<TableColumnDef<ImportSession>[]>(
+    () => [
+      {
+        id: "review",
+        header: "Action",
+        cell: ({ row }) => (
+          <Button variant="secondary" onClick={() => selectSession(row.original.id)}>
+            Review
+          </Button>
+        ),
+      },
+      {
+        id: "created",
+        header: "Created",
+        cell: ({ row }) =>
+          new Date(row.original.created_at).toLocaleString([], {
+            month: "numeric",
+            day: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+          }),
+      },
+      {
+        id: "status",
+        header: "Status",
+        cell: ({ row }) => (
+          <Badge tone={statusTone(row.original.status)}>
+            {row.original.status}
+          </Badge>
+        ),
+      },
+      {
+        id: "records",
+        header: "Records",
+        cell: ({ row }) => sessionRecordCount(row.original.counts),
+      },
+    ],
+    [selectSession],
+  );
 
   const fileColumns = useMemo<TableColumnDef<ImportFile>[]>(
     () => [
@@ -221,7 +288,14 @@ export function DocumentImportSection({
       {
         id: "key",
         header: "Natural key",
-        cell: ({ row }) => <code>{row.original.natural_key}</code>,
+        cell: ({ row }) => (
+          <code
+            className="document-import__natural_key"
+            title={row.original.natural_key}
+          >
+            {row.original.natural_key}
+          </code>
+        ),
       },
       {
         id: "status",
@@ -270,7 +344,7 @@ export function DocumentImportSection({
                       : "primary"
                     : "ghost"
                 }
-                disabled={!selectedId || decide.isPending}
+                disabled={!selectedId || decide.isPending || !sessionReviewable}
                 onClick={() => {
                   if (!selectedId) return;
                   void decide
@@ -296,17 +370,230 @@ export function DocumentImportSection({
         ),
       },
     ],
-    [selectedId, decide],
+    [selectedId, decide, sessionReviewable],
   );
 
+  const uploadError = uploadFiles.error ?? createSession.error;
   const busy = createSession.isPending || uploadFiles.isPending;
   const stagedRecordCount =
     preview.data?.records.filter((record) => record.status === "staged").length ??
     0;
   const blockingExceptions =
     preview.data?.exceptions.filter(
-      (exception) => exception.severity === "blocking",
+      (exception) =>
+        exception.status === "open" && exception.severity === "blocking",
     ) ?? [];
+
+  const historyPanel = (
+      <div>
+        <h3>Import history</h3>
+        {sessions.isLoading ? (
+          <Skeleton height="8rem" />
+        ) : sessions.isError ? (
+          <p role="alert" className="document-import__error">
+            The import history could not be loaded.
+          </p>
+        ) : sessions.data?.items.length ? (
+          <Table
+            tableKey="document-import-history"
+            columns={sessionColumns}
+            data={sessions.data.items}
+            enableSorting={false}
+            enableFiltering={false}
+            enablePagination={false}
+            enableColumnCustomization={false}
+          />
+        ) : (
+          <p>No import sessions yet.</p>
+        )}
+      </div>
+  );
+
+  const reviewPanel = (
+      <div>
+        <h3>Staged review</h3>
+        {!selectedId ? (
+          <p>Select an import to review its staged records.</p>
+        ) : preview.isLoading ? (
+          <Skeleton height="10rem" />
+        ) : preview.isError ? (
+          <p role="alert" className="document-import__error">
+            The staged preview could not be loaded.
+          </p>
+        ) : preview.data ? (
+          <>
+            <div className="document-import__summary">
+              <Badge tone={statusTone(preview.data.session.status)}>
+                {preview.data.session.status}
+              </Badge>
+              <span>{preview.data.files.length} files</span>
+              <span>{preview.data.records.length} records</span>
+              <span>{preview.data.exceptions.length} exceptions</span>
+            </div>
+            {blockingExceptions.length ? (
+              <div role="alert" className="document-import__blocking">
+                <p>
+                  {blockingExceptions.length} blocking exception(s) must be
+                  resolved before this import can be committed.
+                </p>
+                <ul>
+                  {blockingExceptions.map((exception) => (
+                    <li key={exception.id}>{exception.message}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+            <p className="document-import__muted">
+              Approving records does not commit the import. Use Commit import when
+              review is done.
+            </p>
+              <div className="document-import__actions">
+              <Button
+                variant="primary"
+                disabled={!preview.data.can_commit || commit.isPending}
+                onClick={() => {
+                  void commit
+                    .mutateAsync(selectedId)
+                    .then(() => {
+                      setMessage("Import committed.");
+                      void sessions.refetch();
+                    })
+                    .catch((error: unknown) => {
+                      setMessage(
+                        error instanceof Error
+                          ? error.message
+                          : "Commit failed.",
+                      );
+                    });
+                }}
+              >
+                {commit.isPending ? "Committing…" : "Commit import"}
+              </Button>
+              <Button
+                variant="danger"
+                disabled={discard.isPending}
+                onClick={() => {
+                  void discard
+                    .mutateAsync(selectedId)
+                    .then(() => {
+                      setMessage("Import discarded.");
+                      void sessions.refetch();
+                    })
+                    .catch((error: unknown) => {
+                      setMessage(
+                        error instanceof Error
+                          ? error.message
+                          : "Discard failed.",
+                      );
+                    });
+                }}
+              >
+                Discard
+              </Button>
+            </div>
+            <TabPanel
+              ariaLabel="Import review"
+              variant="plain"
+              tabs={[
+                { id: "files", header: `Files (${preview.data.files.length})` },
+                {
+                  id: "records",
+                  header: `Records (${preview.data.records.length})`,
+                },
+                {
+                  id: "exceptions",
+                  header: `Exceptions (${preview.data.exceptions.length})`,
+                },
+              ]}
+              selected={reviewTab}
+              onSelect={setReviewTab}
+              content={
+                reviewTab === 0 ? (
+                  preview.data.files.length ? (
+                    <Table
+                      tableKey={`document-import-files-${selectedId}`}
+                      columns={fileColumns}
+                      data={preview.data.files}
+                      enableSorting={false}
+                      enableFiltering={false}
+                      enablePagination={false}
+                      enableColumnCustomization={false}
+                    />
+                  ) : (
+                    <p>No files in this import.</p>
+                  )
+                ) : reviewTab === 1 ? (
+                  <div className="document-import__records">
+                    <div className="document-import__record_actions">
+                      <span className="document-import__muted">
+                        {stagedRecordCount} staged record
+                        {stagedRecordCount === 1 ? "" : "s"}
+                      </span>
+                      <Button
+                        variant="secondary"
+                        disabled={
+                          !selectedId ||
+                          approveAll.isPending ||
+                          stagedRecordCount === 0
+                        }
+                        onClick={() => {
+                          if (!selectedId) return;
+                          void approveAll
+                            .mutateAsync(selectedId)
+                            .then((result) =>
+                              setMessage(
+                                `Approved ${result.approved} record(s).`,
+                              ),
+                            )
+                            .catch((error: unknown) =>
+                              setMessage(
+                                error instanceof Error
+                                  ? error.message
+                                  : "Approve all failed.",
+                              ),
+                            );
+                        }}
+                      >
+                        {approveAll.isPending ? "Approving…" : "Approve all"}
+                      </Button>
+                    </div>
+                    <Table
+                      tableKey={`document-import-records-${selectedId}`}
+                      columns={recordColumns}
+                      data={preview.data.records}
+                      enableSorting={false}
+                      enableFiltering
+                      enablePagination
+                      enableColumnCustomization={false}
+                      pageSize={10}
+                    />
+                  </div>
+                ) : preview.data.exceptions.length ? (
+                  <ul className="document-import__exceptions">
+                    {preview.data.exceptions.map((exception) => (
+                      <li key={exception.id}>
+                        <Badge
+                          tone={
+                            exception.severity === "blocking"
+                              ? "danger"
+                              : "warning"
+                          }
+                        >
+                          {exception.severity}
+                        </Badge>
+                        <span>{exception.message}</span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p>No exceptions.</p>
+                )
+              }
+            />
+          </>
+        ) : null}
+      </div>
+  );
 
   return (
     <section className="document-import" aria-label="Document import">
@@ -331,6 +618,7 @@ export function DocumentImportSection({
         className={`document-import__dropzone${dragging ? " document-import__dropzone--active" : ""}`}
         role="button"
         tabIndex={0}
+        aria-busy={busy}
         aria-describedby="document-import-limits"
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ")
@@ -351,17 +639,16 @@ export function DocumentImportSection({
         Drag files here, or choose files. Maximum size and MIME type are
         enforced by the server.
       </div>
+      {busy ? <Loading compact label="Uploading and staging files…" /> : null}
       <p id="document-import-limits" className="document-import__muted">
         Supported formats and the current size limit are enforced by the
         server when the upload starts.
       </p>
 
       {message ? <p role="status">{message}</p> : null}
-      {uploadFiles.isError ? (
+      {uploadError ? (
         <p role="alert" className="document-import__error">
-          {uploadFiles.error instanceof Error
-            ? uploadFiles.error.message
-            : "Upload failed."}
+          {uploadError instanceof Error ? uploadError.message : "Upload failed."}
         </p>
       ) : null}
       {decide.isError ? (
@@ -394,236 +681,19 @@ export function DocumentImportSection({
       </div>
       {advancedOpen ? <SourceLocationPanel /> : null}
 
-      <div className="document-import__grid">
-        <div>
-          <h3>Import history</h3>
-          {sessions.isLoading ? (
-            <Skeleton height="8rem" />
-          ) : sessions.isError ? (
-            <p role="alert" className="document-import__error">
-              The import history could not be loaded.
-            </p>
-          ) : sessions.data?.items.length ? (
-            <ul className="document-import__sessions" aria-label="Import sessions">
-              {sessions.data.items.map((session) => (
-                <li key={session.id} className="document-import__session">
-                  <div className="document-import__session_header">
-                    <Badge tone={statusTone(session.status)}>
-                      {session.status}
-                    </Badge>
-                    <span>{new Date(session.created_at).toLocaleString()}</span>
-                  </div>
-                  <div className="document-import__session_meta">
-                    <span>
-                      {session.adapter_id ?? session.kind.replaceAll("_", " ")}
-                    </span>
-                    <span>
-                      {typeof session.counts.files === "number"
-                        ? session.counts.files
-                        : "—"}{" "}
-                      files
-                    </span>
-                    <span>{sessionRecordCount(session.counts)} records</span>
-                    <span>
-                      {typeof session.counts.exceptions === "number"
-                        ? session.counts.exceptions
-                        : "—"}{" "}
-                      exceptions
-                    </span>
-                  </div>
-                  <Button
-                    variant="secondary"
-                    onClick={() => selectSession(session.id)}
-                  >
-                    Review
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>No import sessions yet.</p>
-          )}
+      {stacked ? (
+        <div className="document-import__stack">
+          {historyPanel}
+          {reviewPanel}
         </div>
-        <div>
-          <h3>Staged review</h3>
-          {!selectedId ? (
-            <p>Select an import to review its staged records.</p>
-          ) : preview.isLoading ? (
-            <Skeleton height="10rem" />
-          ) : preview.isError ? (
-            <p role="alert" className="document-import__error">
-              The staged preview could not be loaded.
-            </p>
-          ) : preview.data ? (
-            <>
-              <div className="document-import__summary">
-                <Badge tone={statusTone(preview.data.session.status)}>
-                  {preview.data.session.status}
-                </Badge>
-                <span>{preview.data.files.length} files</span>
-                <span>{preview.data.records.length} records</span>
-                <span>{preview.data.exceptions.length} exceptions</span>
-              </div>
-              {blockingExceptions.length ? (
-                <div role="alert" className="document-import__blocking">
-                  <p>
-                    {blockingExceptions.length} blocking exception(s) must be
-                    resolved before this import can be committed.
-                  </p>
-                  <ul>
-                    {blockingExceptions.map((exception) => (
-                      <li key={exception.id}>{exception.message}</li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              <div className="document-import__actions">
-                <Button
-                  variant="primary"
-                  disabled={!preview.data.can_commit || commit.isPending}
-                  onClick={() => {
-                    void commit
-                      .mutateAsync(selectedId)
-                      .then(() => {
-                        setMessage("Import committed.");
-                        void sessions.refetch();
-                      })
-                      .catch((error: unknown) => {
-                        setMessage(
-                          error instanceof Error
-                            ? error.message
-                            : "Commit failed.",
-                        );
-                      });
-                  }}
-                >
-                  {commit.isPending ? "Committing…" : "Commit import"}
-                </Button>
-                <Button
-                  variant="danger"
-                  disabled={discard.isPending}
-                  onClick={() => {
-                    void discard
-                      .mutateAsync(selectedId)
-                      .then(() => {
-                        setMessage("Import discarded.");
-                        void sessions.refetch();
-                      })
-                      .catch((error: unknown) => {
-                        setMessage(
-                          error instanceof Error
-                            ? error.message
-                            : "Discard failed.",
-                        );
-                      });
-                  }}
-                >
-                  Discard
-                </Button>
-              </div>
-              <TabPanel
-                ariaLabel="Import review"
-                variant="plain"
-                tabs={[
-                  { id: "files", header: `Files (${preview.data.files.length})` },
-                  {
-                    id: "records",
-                    header: `Records (${preview.data.records.length})`,
-                  },
-                  {
-                    id: "exceptions",
-                    header: `Exceptions (${preview.data.exceptions.length})`,
-                  },
-                ]}
-                selected={reviewTab}
-                onSelect={setReviewTab}
-                content={
-                  reviewTab === 0 ? (
-                    preview.data.files.length ? (
-                      <Table
-                        tableKey={`document-import-files-${selectedId}`}
-                        columns={fileColumns}
-                        data={preview.data.files}
-                        enableSorting={false}
-                        enableFiltering={false}
-                        enablePagination={false}
-                        enableColumnCustomization={false}
-                      />
-                    ) : (
-                      <p>No files in this import.</p>
-                    )
-                  ) : reviewTab === 1 ? (
-                    <div className="document-import__records">
-                      <div className="document-import__record_actions">
-                        <span className="document-import__muted">
-                          {stagedRecordCount} staged record
-                          {stagedRecordCount === 1 ? "" : "s"}
-                        </span>
-                        <Button
-                          variant="secondary"
-                          disabled={
-                            !selectedId ||
-                            approveAll.isPending ||
-                            stagedRecordCount === 0
-                          }
-                          onClick={() => {
-                            if (!selectedId) return;
-                            void approveAll
-                              .mutateAsync(selectedId)
-                              .then((result) =>
-                                setMessage(
-                                  `Approved ${result.approved} record(s).`,
-                                ),
-                              )
-                              .catch((error: unknown) =>
-                                setMessage(
-                                  error instanceof Error
-                                    ? error.message
-                                    : "Approve all failed.",
-                                ),
-                              );
-                          }}
-                        >
-                          {approveAll.isPending ? "Approving…" : "Approve all"}
-                        </Button>
-                      </div>
-                      <Table
-                        tableKey={`document-import-records-${selectedId}`}
-                        columns={recordColumns}
-                        data={preview.data.records}
-                        enableSorting={false}
-                        enableFiltering
-                        enablePagination
-                        enableColumnCustomization={false}
-                        pageSize={10}
-                      />
-                    </div>
-                  ) : preview.data.exceptions.length ? (
-                    <ul className="document-import__exceptions">
-                      {preview.data.exceptions.map((exception) => (
-                        <li key={exception.id}>
-                          <Badge
-                            tone={
-                              exception.severity === "blocking"
-                                ? "danger"
-                                : "warning"
-                            }
-                          >
-                            {exception.severity}
-                          </Badge>
-                          <span>{exception.message}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p>No exceptions.</p>
-                  )
-                }
-              />
-            </>
-          ) : null}
-        </div>
-      </div>
+      ) : (
+        <SplitPanel
+          vertical
+          initialRatio={50}
+          firstChild={historyPanel}
+          secondChild={reviewPanel}
+        />
+      )}
     </section>
   );
 }
