@@ -236,3 +236,22 @@ export async function fetchBxWealthMigrations(
 ): Promise<BxWealthList<BxWealthMigrationSet>> {
   return readJson(await apiFetch("/bx-wealth/migrations", { signal }));
 }
+
+/** Moves a position or a portion of one to another portfolio. */
+export async function transferPosition(
+  portfolioId: string,
+  request: {
+    asset_id: string;
+    to_portfolio_id: string;
+    quantity: string;
+    effective_date: string;
+  },
+): Promise<{ event_id: string }> {
+  return readJson(
+    await apiFetch(`/portfolios/${portfolioId}/transfers`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(request),
+    }),
+  );
+}

@@ -7,6 +7,7 @@ import {
   fetchImportAdapters,
   fetchImportPreview,
   fetchImportSessions,
+  saveImportMapping,
   scanWatchedFolder,
   updateImportSource,
   uploadImportFiles,
@@ -48,6 +49,36 @@ describe("imports API", () => {
     fetchMock.mockImplementation(async () => jsonResponse({ sessions: [] }));
     await scanWatchedFolder();
     expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it("saves an allocation mapping for a staged record", async () => {
+    const fetchMock = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(jsonResponse({ status: "recorded" }));
+    await expect(
+      saveImportMapping("session-1", {
+        source_type: "position",
+        source_key: "investment_breakdown:2025-03-31:bxg:7 brew",
+        target_entity_type: "portfolio",
+        target_entity_id: "portfolio-1",
+        share: "0.7",
+      }),
+    ).resolves.toEqual({ status: "recorded" });
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(String(url)).toContain("/imports/session-1/mappings");
+    expect(init?.method).toBe("POST");
+    expect(new Headers(init?.headers).get("content-type")).toBe(
+      "application/json",
+    );
+    expect(init?.body).toBe(
+      JSON.stringify({
+        source_type: "position",
+        source_key: "investment_breakdown:2025-03-31:bxg:7 brew",
+        target_entity_type: "portfolio",
+        target_entity_id: "portfolio-1",
+        share: "0.7",
+      }),
+    );
   });
 
   it("uploads files as multipart form data", async () => {

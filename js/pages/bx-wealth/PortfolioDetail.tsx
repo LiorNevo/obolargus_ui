@@ -1,8 +1,11 @@
 import { useMemo, useState } from "react";
 import { Alert } from "lx_client/js/components/Alert";
 import { Badge } from "lx_client/js/components/Badge";
+import { Button } from "lx_client/js/components/Button";
+import { Input } from "lx_client/js/components/Input";
 import { MetricGrid } from "lx_client/js/components/MetricGrid";
 import { Select } from "lx_client/js/components/Select";
+import { transferPosition } from "../../api/bxWealth";
 import { Table } from "lx_client/js/components/Table";
 import type { TableColumnDef } from "lx_client/js/components/Table";
 import type {
@@ -219,8 +222,97 @@ function DistributionsTable({
   );
 }
 
+/** Move a position or a portion of one to another portfolio. */
+function PositionMoveForm({
+  portfolioId,
+  targets,
+}: {
+  portfolioId: string;
+  targets: Array<{ id: string; name: string }>;
+}) {
+  const options = targets.filter((target) => target.id !== portfolioId);
+  const [toPortfolioId, setToPortfolioId] = useState(options[0]?.id ?? "");
+  const [assetId, setAssetId] = useState("");
+  const [quantity, setQuantity] = useState("");
+  const [effectiveDate, setEffectiveDate] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const submit = async () => {
+    if (!toPortfolioId || !assetId || !quantity || !effectiveDate) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      await transferPosition(portfolioId, {
+        asset_id: assetId,
+        to_portfolio_id: toPortfolioId,
+        quantity,
+        effective_date: effectiveDate,
+      });
+      setMessage("Position moved.");
+      setQuantity("");
+    } catch {
+      setMessage("The position movement was rejected.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (options.length === 0) return null;
+  return (
+    <div className="bxw_components" aria-label="Move position">
+      <h3>Move position</h3>
+      <Select
+        id="bxw-move-target"
+        label="To portfolio"
+        value={toPortfolioId}
+        onChange={setToPortfolioId}
+        options={options.map((target) => ({
+          value: target.id,
+          label: target.name,
+        }))}
+      />
+      <Input
+        id="bxw-move-asset"
+        label="Asset id"
+        value={assetId}
+        onChange={setAssetId}
+        placeholder="UUID of the asset"
+      />
+      <Input
+        id="bxw-move-quantity"
+        label="Quantity (may be a portion)"
+        value={quantity}
+        onChange={setQuantity}
+        placeholder="0.00"
+      />
+      <Input
+        id="bxw-move-date"
+        label="Effective date"
+        type="date"
+        value={effectiveDate}
+        onChange={setEffectiveDate}
+      />
+      <Button
+        variant="secondary"
+        onClick={() => void submit()}
+        disabled={busy || !toPortfolioId || !assetId || !quantity || !effectiveDate}
+      >
+        Move
+      </Button>
+      {message ? <p className="bxw_muted">{message}</p> : null}
+    </div>
+  );
+}
+
 /** Selected portfolio summary and economic activity. */
-export function PortfolioDetail({ detail }: { detail: BxWealthPortfolioDetail }) {
+export function PortfolioDetail({
+  detail,
+  targets = [],
+}: {
+  detail: BxWealthPortfolioDetail;
+  targets?: Array<{ id: string; name: string }>;
+}) {
   const [activity, setActivity] = useState<ActivityKey>("valuations");
   const portfolio = detail.portfolio;
   const summary = detail.summary;
@@ -262,6 +354,13 @@ export function PortfolioDetail({ detail }: { detail: BxWealthPortfolioDetail })
           { label: "Currency", value: summary.currency },
         ]}
       />
+
+      {portfolio.node_kind === "holding" ? null : (
+        <PositionMoveForm
+          portfolioId={portfolio.portfolio_id}
+          targets={targets}
+        />
+      )}
 
       {summary.coverage !== "complete" ? (
         <Alert
@@ -311,7 +410,7 @@ export function PortfolioDetail({ detail }: { detail: BxWealthPortfolioDetail })
         </Alert>
       ) : null}
 
-      {portfolio.node_kind === "root" && !hasActivity ? (
+      {["root", "holding"].includes(portfolio.node_kind) && !hasActivity ? (
         <p className="bxw_muted">
           This consolidated view aggregates the strategy and fund portfolios.
           Select a strategy or fund for direct activity and source documents.

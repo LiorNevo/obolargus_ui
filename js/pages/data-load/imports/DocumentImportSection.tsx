@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "lx_client/js/components/Badge";
 import { Button } from "lx_client/js/components/Button";
+import { Input } from "lx_client/js/components/Input";
 import { IconButton } from "lx_client/js/components/Icon";
 import { Select } from "lx_client/js/components/Select";
 import { Skeleton } from "lx_client/js/components/Skeleton";
@@ -22,11 +23,76 @@ import {
   useUploadImportFilesMutation,
 } from "../../../query/importQueries";
 import type {
+  AllocationTarget,
   ImportFile,
   ImportRecord,
   ImportSession,
   ImportSessionCounts,
 } from "../../../types/imports";
+import { saveImportMapping } from "../../../api/imports";
+
+/** Allocate one newly identified position to a portfolio during review. */
+function AllocationControl({
+  record,
+  sessionId,
+  targets,
+  onMessage,
+}: {
+  record: ImportRecord;
+  sessionId: string;
+  targets: AllocationTarget[];
+  onMessage: (message: string) => void;
+}) {
+  const [targetId, setTargetId] = useState(targets[0]?.portfolio_id ?? "");
+  const [share, setShare] = useState("0.7");
+  const [busy, setBusy] = useState(false);
+  if (record.record_type !== "position" || targets.length === 0) return null;
+  const allocate = async () => {
+    if (!targetId) return;
+    setBusy(true);
+    try {
+      await saveImportMapping(sessionId, {
+        source_type: record.record_type,
+        source_key: record.natural_key,
+        target_entity_type: "portfolio",
+        target_entity_id: targetId,
+        share,
+      });
+      onMessage("Allocation recorded for this position.");
+    } catch (error) {
+      onMessage(error instanceof Error ? error.message : "Allocation failed.");
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <span className="document-import__decisions">
+      <Select
+        id={`allocate-target-${record.id}`}
+        label="Allocate to"
+        value={targetId}
+        onChange={setTargetId}
+        options={targets.map((target) => ({
+          value: target.portfolio_id,
+          label: target.name,
+        }))}
+      />
+      <Input
+        id={`allocate-share-${record.id}`}
+        label="Share"
+        value={share}
+        onChange={setShare}
+      />
+      <Button
+        variant="secondary"
+        disabled={busy || !targetId || !share}
+        onClick={() => void allocate()}
+      >
+        Allocate
+      </Button>
+    </span>
+  );
+}
 import { SourceLocationPanel } from "./SourceLocationPanel";
 import "./document-import.css";
 
@@ -307,6 +373,18 @@ export function DocumentImportSection({
         ),
       },
       {
+        id: "allocation",
+        header: "Allocation",
+        cell: ({ row }) => (
+          <AllocationControl
+            record={row.original}
+            sessionId={selectedId ?? ""}
+            targets={preview.data?.portfolios ?? []}
+            onMessage={setMessage}
+          />
+        ),
+      },
+      {
         id: "decision",
         header: "Decision",
         cell: ({ row }) => (
@@ -370,7 +448,7 @@ export function DocumentImportSection({
         ),
       },
     ],
-    [selectedId, decide, sessionReviewable],
+    [selectedId, decide, sessionReviewable, preview.data?.portfolios],
   );
 
   const uploadError = uploadFiles.error ?? createSession.error;

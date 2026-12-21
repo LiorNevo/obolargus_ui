@@ -7,7 +7,7 @@ import type { BxWealthPortfolioNode } from "../../types/bxWealth";
 import { formatDate, formatMoney, humanizeLabel } from "./format";
 
 interface PortfolioNavigatorProps {
-  root: BxWealthPortfolioNode;
+  roots: BxWealthPortfolioNode[];
   selectedId: string;
   asOf: string | null;
 }
@@ -104,20 +104,24 @@ function PortfolioRow({
 
 /** Portfolio hierarchy navigator with search and URL-linked selection. */
 export function PortfolioNavigator({
-  root,
+  roots,
   selectedId,
   asOf,
 }: PortfolioNavigatorProps) {
   const [searchParams] = useSearchParams();
   const [query, setQuery] = useState("");
   const [expanded, setExpanded] = useState<Set<string>>(
-    () => new Set([root.portfolio_id]),
+    () => new Set(roots.map((root) => root.portfolio_id)),
   );
   const needle = query.trim().toLowerCase();
-  const visibleRoot = useMemo(
-    () => filterNode(root, needle),
-    [root, needle],
+  const visibleRoots = useMemo(
+    () =>
+      roots
+        .map((root) => filterNode(root, needle))
+        .filter((root): root is BxWealthPortfolioNode => root !== null),
+    [roots, needle],
   );
+  const root = roots[0];
 
   const hrefFor = (id: string) => {
     const next = new URLSearchParams(searchParams);
@@ -134,7 +138,7 @@ export function PortfolioNavigator({
     });
   };
 
-  if (!visibleRoot) {
+  if (visibleRoots.length === 0) {
     return (
       <section className="bxw_panel bxw_navigator" aria-label="Portfolios">
         <div className="bxw_panel_header">
@@ -179,15 +183,18 @@ export function PortfolioNavigator({
         placeholder="Name or fund code"
       />
       <ul className="bxw_tree" aria-label="Portfolio hierarchy">
-        <PortfolioRow
-          node={visibleRoot}
-          depth={0}
-          selectedId={selectedId}
-          expanded={expanded}
-          onToggle={onToggle}
-          forceOpen={Boolean(needle)}
-          hrefFor={hrefFor}
-        />
+        {visibleRoots.map((visibleRoot) => (
+          <PortfolioRow
+            key={visibleRoot.portfolio_id}
+            node={visibleRoot}
+            depth={0}
+            selectedId={selectedId}
+            expanded={expanded}
+            onToggle={onToggle}
+            forceOpen={Boolean(needle)}
+            hrefFor={hrefFor}
+          />
+        ))}
       </ul>
     </section>
   );

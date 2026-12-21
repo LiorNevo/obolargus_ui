@@ -136,6 +136,26 @@ export async function commitImport(
   );
 }
 
+/** Confirm an allocation mapping for one staged record. */
+export async function saveImportMapping(
+  sessionId: string,
+  request: {
+    source_type: string;
+    source_key: string;
+    target_entity_type: "portfolio";
+    target_entity_id: string;
+    share: string;
+  },
+): Promise<{ status: string }> {
+  return readJson(
+    await apiFetch(`/imports/${sessionId}/mappings`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(request),
+    }),
+  );
+}
+
 export async function discardImport(
   sessionId: string,
 ): Promise<{ status: string }> {

@@ -35,7 +35,14 @@ export type BxWealthCoverage = "complete" | "partial" | "none";
 export interface BxWealthPortfolioNode {
   portfolio_id: string;
   name: string;
-  node_kind: "root" | "strategy" | "fund" | "corporate_equity";
+  node_kind:
+    | "root"
+    | "holding"
+    | "strategy"
+    | "fund"
+    | "corporate_equity"
+    | "person"
+    | "sub_portfolio";
   strategy: string | null;
   fund_code: string | null;
   status: string;
@@ -58,6 +65,8 @@ export interface BxWealthPortfolioHierarchy {
   coverage: BxWealthCoverage;
   value: string | null;
   root: BxWealthPortfolioNode | null;
+  /** Person-portfolio trees, separate from the household BX Wealth root. */
+  allocation_roots?: BxWealthPortfolioNode[];
 }
 
 /** One contribution row. */

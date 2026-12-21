@@ -38,6 +38,7 @@ beforeEach(() => {
     status: "recorded",
     approved: 1,
   });
+  mocked.saveImportMapping.mockResolvedValue({ status: "recorded" });
   mocked.updateImportSource.mockResolvedValue({
     watched_folder: "/tmp/imports",
   });
@@ -219,6 +220,63 @@ describe("DocumentImportSection", () => {
         "owner exclude",
       ),
     );
+  });
+
+  it("allocates a staged position with a share", async () => {
+    mocked.fetchImportPreview.mockResolvedValueOnce({
+      ...previewFixture,
+      records: [
+        {
+          ...previewFixture.records[0],
+          record_type: "position",
+          natural_key: "investment_breakdown:2025-03-31:bxg:7 brew",
+        },
+      ],
+      portfolios: [
+        {
+          portfolio_id: "pe-1",
+          name: "Private Equity",
+          kind: "sub_portfolio",
+          parent_portfolio_id: "nadav",
+        },
+      ],
+    });
+    renderWithQueryClient(<DocumentImportSection />);
+    await screen.findByText("review");
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.change(await screen.findByLabelText("Allocate to"), {
+      target: { value: "pe-1" },
+    });
+    fireEvent.change(screen.getByLabelText("Share"), {
+      target: { value: "0.7" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Allocate" }));
+    await waitFor(() =>
+      expect(mocked.saveImportMapping).toHaveBeenCalledWith("session-1", {
+        source_type: "position",
+        source_key: "investment_breakdown:2025-03-31:bxg:7 brew",
+        target_entity_type: "portfolio",
+        target_entity_id: "pe-1",
+        share: "0.7",
+      }),
+    );
+    expect(
+      await screen.findByText("Allocation recorded for this position."),
+    ).toBeInTheDocument();
+
+    mocked.saveImportMapping.mockRejectedValueOnce(
+      new Error("share must be between 0 and 1"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Allocate" }));
+    expect(
+      await screen.findByText("share must be between 0 and 1"),
+    ).toBeInTheDocument();
+
+    mocked.saveImportMapping.mockRejectedValueOnce("unexpected rejection");
+    fireEvent.click(screen.getByRole("button", { name: "Allocate" }));
+    expect(
+      await screen.findByText("Allocation failed."),
+    ).toBeInTheDocument();
   });
 
   it("approves every staged record at once", async () => {

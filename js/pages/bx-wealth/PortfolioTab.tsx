@@ -20,6 +20,20 @@ function containsNode(
   return node.children.some((child) => containsNode(child, portfolioId));
 }
 
+function collectTargets(
+  roots: BxWealthPortfolioNode[],
+): Array<{ id: string; name: string }> {
+  const targets: Array<{ id: string; name: string }> = [];
+  const visit = (node: BxWealthPortfolioNode) => {
+    if (node.node_kind !== "holding") {
+      targets.push({ id: node.portfolio_id, name: node.name });
+    }
+    node.children.forEach(visit);
+  };
+  roots.forEach(visit);
+  return targets;
+}
+
 /** Portfolio section: navigator plus selected detail. */
 export function PortfolioTab() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -31,9 +45,18 @@ export function PortfolioTab() {
   };
   const hierarchy = useBxWealthHierarchyQuery(timeParams);
   const root = hierarchy.data?.root ?? null;
+  const allocationRoots = hierarchy.data?.allocation_roots ?? [];
+  const roots = root
+    ? [
+        root,
+        ...allocationRoots.filter(
+          (candidate) => !containsNode(root, candidate.portfolio_id),
+        ),
+      ]
+    : allocationRoots;
   const requestedId = searchParams.get("portfolio");
   const requestedIsKnown = Boolean(
-    root && requestedId && containsNode(root, requestedId),
+    requestedId && roots.some((node) => containsNode(node, requestedId)),
   );
   const selectedId =
     requestedId && requestedIsKnown
@@ -148,7 +171,7 @@ export function PortfolioTab() {
     <div className="bxw_split">
       {timeControls}
       <PortfolioNavigator
-        root={root}
+        roots={roots}
         selectedId={selectedId ?? root.portfolio_id}
         asOf={hierarchy.data?.as_of ?? null}
       />
@@ -188,7 +211,10 @@ export function PortfolioTab() {
             The selected portfolio could not be loaded.
           </Alert>
         ) : detail.data ? (
-          <PortfolioDetail detail={detail.data} />
+          <PortfolioDetail
+            detail={detail.data}
+            targets={collectTargets(roots)}
+          />
         ) : null}
       </div>
     </div>

@@ -73,6 +73,66 @@ describe("PortfolioTab", () => {
     );
   });
 
+  it("shows and selects person allocation roots alongside the household root", async () => {
+    const base = hierarchyFixture.root!;
+    const pe = {
+      ...base,
+      portfolio_id: "pe",
+      name: "Private Equity",
+      node_kind: "sub_portfolio" as const,
+      value: "1050",
+      children: [],
+    };
+    const nadav = {
+      ...base,
+      portfolio_id: "nadav",
+      name: "Nadav",
+      node_kind: "person" as const,
+      value: "1050",
+      children: [pe],
+    };
+    mocked.fetchBxWealthHierarchy.mockResolvedValueOnce({
+      ...hierarchyFixture,
+      allocation_roots: [nadav],
+    });
+    mocked.fetchBxWealthPortfolio.mockImplementation(async (id: string) =>
+      id === "nadav"
+        ? {
+            ...rootDetailFixture,
+            portfolio: {
+              ...rootDetailFixture.portfolio,
+              portfolio_id: "nadav",
+              name: "Nadav",
+              node_kind: "person",
+            },
+          }
+        : id === "brepx"
+          ? brepXDetailFixture
+          : rootDetailFixture,
+    );
+    renderAt("/?portfolio=nadav");
+    expect(
+      await screen.findByRole("heading", { name: "Nadav", level: 2 }),
+    ).toBeInTheDocument();
+    expect(mocked.fetchBxWealthPortfolio).toHaveBeenCalledWith(
+      "nadav",
+      { asOf: null, knownAsOf: null },
+      expect.anything(),
+    );
+    expect(screen.getByRole("link", { name: /Nadav/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    const moveTarget = await screen.findByLabelText("To portfolio");
+    expect(moveTarget).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "Private Equity" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("option", { name: "BX Wealth" }),
+    ).toBeInTheDocument();
+  });
+
   it("recovers from an unknown portfolio without fetching it", async () => {
     renderAt("/?portfolio=missing");
     expect(await screen.findByText("Portfolio not found")).toBeInTheDocument();

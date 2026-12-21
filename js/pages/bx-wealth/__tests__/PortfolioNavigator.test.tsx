@@ -7,7 +7,7 @@ function renderNavigator(selectedId = "root") {
   return render(
     <MemoryRouter initialEntries={[`/?portfolio=${selectedId}`]}>
       <PortfolioNavigator
-        root={hierarchyFixture.root!}
+        roots={[hierarchyFixture.root!]}
         selectedId={selectedId}
         asOf={hierarchyFixture.as_of}
       />

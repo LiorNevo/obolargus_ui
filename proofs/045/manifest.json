@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "kind": "ui",
+  "spec": "045",
+  "status": "passed",
+  "source_digest": "a8b2e75a3c37884637e1e8851e54f7bd1d0d2b78c132d5ac580e6b20d5a412dd",
+  "generated_at": "2026-12-21T16:26:14.315Z",
+  "generated_by": "scripts/generate-ui-proof.mjs",
+  "playwright": {
+    "url": "http://127.0.0.1:8080/obolargus/portfolios",
+    "browser_version": "159.0.8154.6",
+    "wait_for": null,
+    "click": null,
+    "expect_text": "BX Wealth",
+    "expect_selector": null
+  },
+  "screenshots": [
+    {
+      "path": "proofs/045/proof.png",
+      "sha256": "ce487738a05acd9e0608dbe39431bdb2e3000f98a4910a3730180998686dd9c5",
+      "bytes": 126786
+    }
+  ]
+}

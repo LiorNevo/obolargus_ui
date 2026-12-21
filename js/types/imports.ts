@@ -92,6 +92,7 @@ export interface ImportPreview {
   exceptions: ImportException[];
   record_counts: Record<string, number>;
   can_commit: boolean;
+  portfolios?: AllocationTarget[];
 }
 
 export interface ImportCommitReport {
@@ -101,6 +102,14 @@ export interface ImportCommitReport {
   counts: { records: Record<string, number>; created: number; updated: number; skipped: number };
   totals: Record<string, unknown>;
   committed_at: string;
+}
+
+/** A portfolio available as an allocation target during review. */
+export interface AllocationTarget {
+  portfolio_id: string;
+  name: string;
+  kind: string;
+  parent_portfolio_id: string | null;
 }
 
 export interface ImportList<T> {
