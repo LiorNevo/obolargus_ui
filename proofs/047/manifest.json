@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "kind": "ui",
+  "spec": "047",
+  "status": "passed",
+  "source_digest": "71589417f28d66dcb3a025a68514aa992d2f510120913f99811c1393355cc2cf",
+  "generated_at": "2026-12-22T21:18:01.908Z",
+  "generated_by": "scripts/generate-ui-proof.mjs",
+  "playwright": {
+    "url": "http://127.0.0.1:8080/obolargus/documents",
+    "browser_version": "159.0.8154.6",
+    "wait_for": "[data-testid=\"documents-tax-page\"]",
+    "click": null,
+    "expect_text": "Documents & Tax",
+    "expect_selector": null
+  },
+  "screenshots": [
+    {
+      "path": "proofs/047/proof.png",
+      "sha256": "c3d356f115b4e97f5a8f328eef24aeddad4d59260ec7953f68f2d6aaf76b1b10",
+      "bytes": 208551
+    }
+  ]
+}
