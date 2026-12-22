@@ -1,14 +1,10 @@
 import { createTestQueryClient } from "../../../query/client";
 import { queryKeys } from "../../../query/keys";
 import {
-  brepXDetailFixture,
-  bxUnitsDetailFixture,
   datasetDetailFixture,
   datasetFixtures,
   documentFixtures,
-  hierarchyFixture,
   migrationFixtures,
-  rootDetailFixture,
   statusFixture,
   taxFixtures,
 } from "../__fixtures__/bxWealth";
@@ -17,13 +13,6 @@ import {
 export function bxStoryClient() {
   const client = createTestQueryClient();
   client.setQueryData(queryKeys.bxWealth.status(), statusFixture);
-  client.setQueryData(queryKeys.bxWealth.hierarchy(), hierarchyFixture);
-  client.setQueryData(queryKeys.bxWealth.portfolio("root"), rootDetailFixture);
-  client.setQueryData(queryKeys.bxWealth.portfolio("brepx"), brepXDetailFixture);
-  client.setQueryData(
-    queryKeys.bxWealth.portfolio("bxunits"),
-    bxUnitsDetailFixture,
-  );
   client.setQueryData(queryKeys.bxWealth.documents(), {
     items: documentFixtures,
     total: 319,

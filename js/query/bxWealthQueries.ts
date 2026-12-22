@@ -14,16 +14,13 @@ import {
   fetchBxWealthDocumentContent,
   fetchBxWealthDocumentPreview,
   fetchBxWealthDocuments,
-  fetchBxWealthHierarchy,
   fetchBxWealthMigrations,
-  fetchBxWealthPortfolio,
   fetchBxWealthRun,
   fetchBxWealthStatus,
   fetchBxWealthTax,
   startBxWealthImport,
   startBxWealthOrganize,
 } from "../api/bxWealth";
-import type { BxWealthTimeParams } from "../api/bxWealth";
 import { queryKeys } from "./keys";
 
 /** Cache options for the BX Wealth status read. */
@@ -39,29 +36,6 @@ export function bxWealthStatusQueryOptions() {
 /** Reads the BX Wealth status through the shared cache. */
 export function useBxWealthStatusQuery() {
   return useQuery(bxWealthStatusQueryOptions());
-}
-
-/** Reads the portfolio hierarchy. */
-export function useBxWealthHierarchyQuery(params?: BxWealthTimeParams) {
-  return useQuery({
-    queryKey: queryKeys.bxWealth.hierarchy(params),
-    queryFn: ({ signal }) => fetchBxWealthHierarchy(params, signal),
-    staleTime: 15_000,
-  });
-}
-
-/** Reads one portfolio. */
-export function useBxWealthPortfolioQuery(
-  portfolioId: string | null,
-  params?: BxWealthTimeParams,
-) {
-  return useQuery({
-    queryKey: queryKeys.bxWealth.portfolio(portfolioId ?? "none", params),
-    queryFn: ({ signal }) =>
-      fetchBxWealthPortfolio(portfolioId as string, params, signal),
-    enabled: Boolean(portfolioId),
-    staleTime: 15_000,
-  });
 }
 
 /** Reads the document index. */

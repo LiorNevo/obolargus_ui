@@ -65,8 +65,26 @@ function createResilientAdapter(
  * Dashboard page. It owns only HTTP wiring; all dashboard behavior lives in
  * the `lx_client` library.
  */
+function legacyPortfolioWidget():
+  | { typeId: string; settings: Record<string, unknown> }
+  | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  const portfolioId = params.get("portfolio");
+  if (!portfolioId) return null;
+  return {
+    typeId: "portfolio-tree",
+    settings: {
+      portfolioId,
+      asOf: params.get("as_of"),
+      knownAsOf: params.get("known_as_of"),
+    },
+  };
+}
+
 export function DashboardPage() {
   const queryClient = useQueryClient();
+  const initialWidget = useMemo(() => legacyPortfolioWidget(), []);
   const actor = useAuthStore((state) => state.actor);
   const storageScope = AUTH_ENABLED && actor ? actor.id : "local";
   const canImportLegacyDashboard =
@@ -84,6 +102,7 @@ export function DashboardPage() {
           canImportLegacyDashboard={canImportLegacyDashboard}
           dataAdapter={dataAdapter}
           toolbarStatus={<OfflineReadSummary />}
+          initialWidget={initialWidget}
         />
       </div>
     </div>

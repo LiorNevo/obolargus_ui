@@ -17,9 +17,12 @@ export interface ImportSessionCounts {
   skipped?: number;
 }
 
+import type { RecordAssignment, PortfolioTarget as TreePortfolioTarget } from "./portfolios";
+
 export interface ImportSession {
   id: string;
   owner_id: string;
+  destination_portfolio_id?: string | null;
   adapter_id: string | null;
   adapter_version: string | null;
   kind: "upload" | "watched_folder";
@@ -92,7 +95,10 @@ export interface ImportPreview {
   exceptions: ImportException[];
   record_counts: Record<string, number>;
   can_commit: boolean;
-  portfolios?: AllocationTarget[];
+  destination_portfolio_id?: string | null;
+  portfolios?: TreePortfolioTarget[];
+  record_assignments?: RecordAssignment[];
+  commit_blockers?: string[];
 }
 
 export interface ImportCommitReport {
@@ -104,12 +110,14 @@ export interface ImportCommitReport {
   committed_at: string;
 }
 
-/** A portfolio available as an allocation target during review. */
+/** A portfolio available as an allocation target during review (legacy shape). */
 export interface AllocationTarget {
   portfolio_id: string;
   name: string;
   kind: string;
   parent_portfolio_id: string | null;
+  node_kind?: string;
+  path?: { portfolio_id: string; name: string }[];
 }
 
 export interface ImportList<T> {

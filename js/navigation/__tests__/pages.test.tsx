@@ -14,7 +14,7 @@ const USER_FACING_IDS = [
   "automation-runs",
   "automation-run",
   "morpheus",
-  "portfolios",
+  "documents",
   "analysis",
   "rules",
   "settings",
@@ -74,8 +74,8 @@ const EXPECTED_PAGES: Record<
     permission: "workspace:view",
     availability: "available",
   },
-  portfolios: {
-    label: "BX Wealth",
+  documents: {
+    label: "Documents & Tax",
     permission: "portfolio:view",
     availability: "available",
   },
@@ -97,7 +97,9 @@ const EXPECTED_PAGES: Record<
 };
 
 function userFacingPages(): PageDefinition[] {
-  return PAGES.filter((page) => page.id !== "component-test");
+  return PAGES.filter(
+    (page) => page.id !== "component-test" && page.id !== "portfolios-legacy",
+  );
 }
 
 describe("financial page registry", () => {
@@ -155,6 +157,16 @@ describe("financial page registry", () => {
     expect(entries.map((entry) => entry.id)).toEqual([...expectedNavigation]);
     expect(entries.map((entry) => entry.path)).toContain("/");
     expect(entries.map((entry) => entry.label)).not.toContain("Home");
+  });
+
+  it("keeps the retired portfolios route out of navigation", () => {
+    const legacy = PAGES.find((page) => page.id === "portfolios-legacy");
+    expect(legacy?.path).toBe("/portfolios");
+    expect(legacy?.showInNavigation).toBe(false);
+    const entries = createPageRegistry(PAGES).getNavigationEntries(
+      AUTHENTICATED_ACCESS_CONTEXT,
+    );
+    expect(entries.map((entry) => entry.label)).not.toContain("Portfolios");
   });
 
   it("keeps developer surfaces out of navigation", () => {

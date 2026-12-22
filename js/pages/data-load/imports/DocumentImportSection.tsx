@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { Alert } from "lx_client/js/components/Alert";
 import { Badge } from "lx_client/js/components/Badge";
 import { Button } from "lx_client/js/components/Button";
 import { Input } from "lx_client/js/components/Input";
@@ -20,33 +21,88 @@ import {
   useImportAdaptersQuery,
   useImportPreviewQuery,
   useImportSessionsQuery,
+  useSetImportDestinationMutation,
   useUploadImportFilesMutation,
 } from "../../../query/importQueries";
 import type {
-  AllocationTarget,
   ImportFile,
   ImportRecord,
   ImportSession,
   ImportSessionCounts,
 } from "../../../types/imports";
+import type {
+  PortfolioTarget,
+  RecordAssignment,
+} from "../../../types/portfolios";
 import { saveImportMapping } from "../../../api/imports";
 
-/** Allocate one newly identified position to a portfolio during review. */
+const PORTFOLIO_SCOPED_RECORDS = new Set([
+  "position",
+  "holding",
+  "transaction",
+  "event",
+  "valuation",
+  "contribution",
+  "distribution",
+  "capital_call",
+  "ytd_distribution",
+  "bx_equity_snapshot",
+  "allocation",
+]);
+
+/** Preview a record's effective destination/blocker and optional override. */
+function AssignmentStatus({ assignment }: { assignment?: RecordAssignment }) {
+  if (!assignment) return null;
+  if (assignment.blocker) {
+    return (
+      <Badge tone="danger">{assignment.blocker}</Badge>
+    );
+  }
+  if (!assignment.effective_destination_portfolio_id) {
+    return <Badge tone="neutral">No destination</Badge>;
+  }
+  const path = assignment.effective_path.length
+    ? assignment.effective_path.map((segment) => segment.name).join(" / ")
+    : assignment.effective_destination_portfolio_id;
+  return (
+    <Badge tone={assignment.assignment_source === "none" ? "warning" : "success"}>
+      {assignment.assignment_source}: {path}
+    </Badge>
+  );
+}
+
+/** Allocate one loaded record to a portfolio during review. */
 function AllocationControl({
   record,
+  assignment,
   sessionId,
   targets,
   onMessage,
+  onError,
 }: {
   record: ImportRecord;
+  assignment?: RecordAssignment;
   sessionId: string;
-  targets: AllocationTarget[];
+  targets: PortfolioTarget[];
   onMessage: (message: string) => void;
+  onError: (message: string) => void;
 }) {
-  const [targetId, setTargetId] = useState(targets[0]?.portfolio_id ?? "");
-  const [share, setShare] = useState("0.7");
+  const scope = assignment?.scope ?? "portfolio_required";
+  const knownType = PORTFOLIO_SCOPED_RECORDS.has(record.record_type);
+  const portfolioRequired = knownType || scope === "portfolio_required";
+  const optionalAttachment = !portfolioRequired && scope === "document_or_tax";
+  if ((!portfolioRequired && !optionalAttachment) || targets.length === 0) {
+    return null;
+  }
+  const [targetId, setTargetId] = useState(
+    assignment?.effective_destination_portfolio_id ??
+      (portfolioRequired ? targets[0]?.portfolio_id : "") ??
+      "",
+  );
+  const [share, setShare] = useState(assignment?.share ?? "0.7");
   const [busy, setBusy] = useState(false);
-  if (record.record_type !== "position" || targets.length === 0) return null;
+  const supportsShare =
+    record.record_type === "position" || record.record_type === "allocation";
   const allocate = async () => {
     if (!targetId) return;
     setBusy(true);
@@ -56,40 +112,59 @@ function AllocationControl({
         source_key: record.natural_key,
         target_entity_type: "portfolio",
         target_entity_id: targetId,
-        share,
+        ...(supportsShare && share ? { share } : {}),
       });
-      onMessage("Allocation recorded for this position.");
-    } catch (error) {
-      onMessage(error instanceof Error ? error.message : "Allocation failed.");
-    } finally {
       setBusy(false);
+      onMessage(
+        supportsShare
+          ? "Allocation recorded for this position."
+          : "Destination recorded for this record.",
+      );
+    } catch (error) {
+      setBusy(false);
+      onError(error instanceof Error ? error.message : "Allocation failed.");
     }
   };
+  const options = [
+    {
+      value: "",
+      label: optionalAttachment
+        ? "Do not attach to a portfolio"
+        : "Choose a portfolio…",
+    },
+    ...targets.map((target) => ({
+      value: target.portfolio_id,
+      label:
+        target.path && target.path.length > 0
+          ? target.path.map((segment) => segment.name).join(" / ")
+          : target.name,
+    })),
+  ];
   return (
     <span className="document-import__decisions">
       <Select
         id={`allocate-target-${record.id}`}
-        label="Allocate to"
+        label={optionalAttachment ? "Attach to portfolio" : "Allocate to"}
         value={targetId}
         onChange={setTargetId}
-        options={targets.map((target) => ({
-          value: target.portfolio_id,
-          label: target.name,
-        }))}
+        options={options}
       />
-      <Input
-        id={`allocate-share-${record.id}`}
-        label="Share"
-        value={share}
-        onChange={setShare}
-      />
+      {portfolioRequired && supportsShare ? (
+        <Input
+          id={`allocate-share-${record.id}`}
+          label="Share"
+          value={share}
+          onChange={setShare}
+        />
+      ) : null}
       <Button
         variant="secondary"
-        disabled={busy || !targetId || !share}
+        disabled={busy || !targetId || (portfolioRequired && supportsShare && !share)}
         onClick={() => void allocate()}
       >
-        Allocate
+        {optionalAttachment ? "Attach" : "Allocate"}
       </Button>
+      <AssignmentStatus assignment={assignment} />
     </span>
   );
 }
@@ -179,12 +254,15 @@ export function DocumentImportSection({
   const decide = useDecideImportSubjectMutation();
   const approveAll = useApproveAllImportRecordsMutation();
   const downloadFile = useDownloadImportFileMutation();
+  const setDestination = useSetImportDestinationMutation();
   const [localSelectedId, setLocalSelectedId] = useState<string | null>(null);
   const [reviewTab, setReviewTab] = useState(1);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const [adapterId, setAdapterId] = useState("");
+  const [destinationId, setDestinationId] = useState("");
   const [dragging, setDragging] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const stacked = useStackedImportLayout();
   const selectedId =
     selectedSessionId !== undefined ? selectedSessionId : localSelectedId;
@@ -196,6 +274,15 @@ export function DocumentImportSection({
   const sessionReviewable =
     preview.data?.session.status === "review" ||
     preview.data?.session.status === "partial";
+  useEffect(() => {
+    if (preview.data) {
+      setDestinationId(
+        preview.data.destination_portfolio_id ??
+          preview.data.session.destination_portfolio_id ??
+          "",
+      );
+    }
+  }, [preview.data]);
 
   const adapterOptions = useMemo(
     () => [
@@ -211,6 +298,7 @@ export function DocumentImportSection({
   const startUpload = async (files: File[]) => {
     if (files.length === 0) return;
     setMessage(null);
+    setErrorMessage(null);
     try {
       const session = await createSession.mutateAsync(adapterId || undefined);
       await uploadFiles.mutateAsync({ sessionId: session.id, files });
@@ -344,6 +432,17 @@ export function DocumentImportSection({
     [selectedId, downloadFile, selectSession],
   );
 
+  const assignmentByRecord = useMemo(
+    () =>
+      new Map(
+        (preview.data?.record_assignments ?? []).map((assignment) => [
+          assignment.record_id,
+          assignment,
+        ]),
+      ),
+    [preview.data?.record_assignments],
+  );
+
   const recordColumns = useMemo<TableColumnDef<ImportRecord>[]>(
     () => [
       {
@@ -378,9 +477,17 @@ export function DocumentImportSection({
         cell: ({ row }) => (
           <AllocationControl
             record={row.original}
+            assignment={assignmentByRecord.get(row.original.id)}
             sessionId={selectedId ?? ""}
             targets={preview.data?.portfolios ?? []}
-            onMessage={setMessage}
+            onMessage={(text) => {
+              setErrorMessage(null);
+              setMessage(text);
+            }}
+            onError={(text) => {
+              setMessage(null);
+              setErrorMessage(text);
+            }}
           />
         ),
       },
@@ -434,13 +541,14 @@ export function DocumentImportSection({
                       reason: `owner ${action.decision}`,
                     })
                     .then(() => setMessage(`Decision recorded: ${action.decision}.`))
-                    .catch((error: unknown) =>
-                      setMessage(
+                    .catch((error: unknown) => {
+                      setMessage(null);
+                      setErrorMessage(
                         error instanceof Error
                           ? error.message
                           : "Decision failed.",
-                      ),
-                    );
+                      );
+                    });
                 }}
               />
             ))}
@@ -448,7 +556,13 @@ export function DocumentImportSection({
         ),
       },
     ],
-    [selectedId, decide, sessionReviewable, preview.data?.portfolios],
+    [
+      selectedId,
+      decide,
+      sessionReviewable,
+      preview.data?.portfolios,
+      assignmentByRecord,
+    ],
   );
 
   const uploadError = uploadFiles.error ?? createSession.error;
@@ -509,7 +623,11 @@ export function DocumentImportSection({
               <span>{preview.data.exceptions.length} exceptions</span>
             </div>
             {blockingExceptions.length ? (
-              <div role="alert" className="document-import__blocking">
+              <Alert
+                tone="warning"
+                role="alert"
+                title="Blocking exceptions"
+              >
                 <p>
                   {blockingExceptions.length} blocking exception(s) must be
                   resolved before this import can be committed.
@@ -519,7 +637,45 @@ export function DocumentImportSection({
                     <li key={exception.id}>{exception.message}</li>
                   ))}
                 </ul>
-              </div>
+              </Alert>
+            ) : null}
+            {preview.data.commit_blockers &&
+            preview.data.commit_blockers.length > 0 ? (
+              <Alert
+                tone="warning"
+                role="alert"
+                title="Commit is blocked until destination assignments are complete"
+              >
+                <ul>
+                  {preview.data.commit_blockers.map((blocker) => (
+                    <li key={blocker}>{blocker}</li>
+                  ))}
+                </ul>
+              </Alert>
+            ) : null}
+            {selectedId ? (
+              <Select
+                id="import-destination-portfolio"
+                label="Destination portfolio"
+                value={destinationId}
+                onChange={(value) => {
+                  setDestinationId(value);
+                  void setDestination.mutateAsync({
+                    sessionId: selectedId,
+                    portfolioId: value || null,
+                  });
+                }}
+                options={[
+                  { value: "", label: "Choose a destination portfolio…" },
+                  ...(preview.data.portfolios ?? []).map((target) => ({
+                    value: target.portfolio_id,
+                    label:
+                      target.path && target.path.length > 0
+                        ? target.path.map((segment) => segment.name).join(" / ")
+                        : target.name,
+                  })),
+                ]}
+              />
             ) : null}
             <p className="document-import__muted">
               Approving records does not commit the import. Use Commit import when
@@ -533,11 +689,13 @@ export function DocumentImportSection({
                   void commit
                     .mutateAsync(selectedId)
                     .then(() => {
+                      setErrorMessage(null);
                       setMessage("Import committed.");
                       void sessions.refetch();
                     })
                     .catch((error: unknown) => {
-                      setMessage(
+                      setMessage(null);
+                      setErrorMessage(
                         error instanceof Error
                           ? error.message
                           : "Commit failed.",
@@ -554,11 +712,13 @@ export function DocumentImportSection({
                   void discard
                     .mutateAsync(selectedId)
                     .then(() => {
+                      setErrorMessage(null);
                       setMessage("Import discarded.");
                       void sessions.refetch();
                     })
                     .catch((error: unknown) => {
-                      setMessage(
+                      setMessage(null);
+                      setErrorMessage(
                         error instanceof Error
                           ? error.message
                           : "Discard failed.",
@@ -724,6 +884,11 @@ export function DocumentImportSection({
       </p>
 
       {message ? <p role="status">{message}</p> : null}
+      {errorMessage ? (
+        <Alert tone="error" role="alert">
+          {errorMessage}
+        </Alert>
+      ) : null}
       {uploadError ? (
         <p role="alert" className="document-import__error">
           {uploadError instanceof Error ? uploadError.message : "Upload failed."}

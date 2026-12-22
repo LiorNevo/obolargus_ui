@@ -11,11 +11,14 @@ import {
   fetchImportAdapters,
   fetchImportPreview,
   fetchImportSessions,
+  saveImportMapping,
   scanWatchedFolder,
+  setImportDestination,
   updateImportSource,
   uploadImportFiles,
 } from "../api/imports";
 import { queryKeys } from "./keys";
+import { invalidatePortfolios } from "./invalidation";
 
 export function useImportAdaptersQuery() {
   return useQuery({
@@ -113,6 +116,47 @@ export function useApproveAllImportRecordsMutation() {
   });
 }
 
+export function useSetImportDestinationMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { sessionId: string; portfolioId: string | null }) =>
+      setImportDestination(input.sessionId, input.portfolioId),
+    onSuccess: (_result, input) => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.imports.preview(input.sessionId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.imports.sessions(),
+      });
+    },
+  });
+}
+
+export function useSaveImportMappingMutation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      sessionId: string;
+      sourceType: string;
+      sourceKey: string;
+      targetPortfolioId: string;
+      share?: string;
+    }) =>
+      saveImportMapping(input.sessionId, {
+        source_type: input.sourceType,
+        source_key: input.sourceKey,
+        target_entity_type: "portfolio",
+        target_entity_id: input.targetPortfolioId,
+        ...(input.share !== undefined ? { share: input.share } : {}),
+      }),
+    onSuccess: (_result, input) => {
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.imports.preview(input.sessionId),
+      });
+    },
+  });
+}
+
 export function useCommitImportMutation() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -124,6 +168,7 @@ export function useCommitImportMutation() {
       void queryClient.invalidateQueries({
         queryKey: queryKeys.imports.sessions(),
       });
+      void invalidatePortfolios(queryClient);
     },
   });
 }

@@ -40,11 +40,29 @@ export async function fetchImportSessions(): Promise<
 export async function createImportSession(
   kind = "upload",
   adapterId?: string,
+  destinationPortfolioId?: string | null,
 ): Promise<ImportSession> {
   return readJson(
     await apiFetch("/imports", {
       method: "POST",
-      body: JSON.stringify({ kind, adapter_id: adapterId ?? null }),
+      body: JSON.stringify({
+        kind,
+        adapter_id: adapterId ?? null,
+        destination_portfolio_id: destinationPortfolioId ?? null,
+      }),
+    }),
+  );
+}
+
+/** Set or clear the destination portfolio for an editable import session. */
+export async function setImportDestination(
+  sessionId: string,
+  portfolioId: string | null,
+): Promise<{ session_id: string; destination_portfolio_id: string | null }> {
+  return readJson(
+    await apiFetch(`/imports/${sessionId}/destination`, {
+      method: "PATCH",
+      body: JSON.stringify({ portfolio_id: portfolioId }),
     }),
   );
 }
@@ -144,14 +162,21 @@ export async function saveImportMapping(
     source_key: string;
     target_entity_type: "portfolio";
     target_entity_id: string;
-    share: string;
+    share?: string;
   },
 ): Promise<{ status: string }> {
+  const body: Record<string, unknown> = {
+    source_type: request.source_type,
+    source_key: request.source_key,
+    target_entity_type: request.target_entity_type,
+    target_entity_id: request.target_entity_id,
+  };
+  if (request.share !== undefined) body.share = request.share;
   return readJson(
     await apiFetch(`/imports/${sessionId}/mappings`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify(request),
+      body: JSON.stringify(body),
     }),
   );
 }

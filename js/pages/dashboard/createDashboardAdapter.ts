@@ -14,6 +14,7 @@ import {
 } from "../../query/dashboardQueries";
 import type { AssetSearchApi } from "./fetchAssetOptions";
 import type { SeriesApi } from "./fetchDailyBars";
+import { createPortfolioAdapter } from "./createPortfolioAdapter";
 
 /** The dashboard transport seam; tests inject a mock implementation. */
 export type DashboardApi = AssetSearchApi & SeriesApi;
@@ -33,6 +34,7 @@ export function createDashboardAdapter(
 ): DashboardDataAdapter {
   return {
     ...(charts ? { charts } : {}),
+    portfolios: createPortfolioAdapter(),
     searchAssets(
       query: string,
       options: { signal: AbortSignal; limit?: number },

@@ -15,5 +15,6 @@ export * as dashboard from "./dashboard";
 export * as dataLoad from "./dataLoad";
 export * as http from "./http";
 export * as imports from "./imports";
+export * as portfolios from "./portfolios";
 export * as semanticLayer from "./semanticLayer";
 export * as sse from "./sse";

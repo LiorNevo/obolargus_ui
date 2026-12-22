@@ -28,47 +28,6 @@ export interface BxWealthStatus {
   };
 }
 
-/** Completeness of a portfolio total. */
-export type BxWealthCoverage = "complete" | "partial" | "none";
-
-/** One node in the BX Wealth portfolio hierarchy. */
-export interface BxWealthPortfolioNode {
-  portfolio_id: string;
-  name: string;
-  node_kind:
-    | "root"
-    | "holding"
-    | "strategy"
-    | "fund"
-    | "corporate_equity"
-    | "person"
-    | "sub_portfolio";
-  strategy: string | null;
-  fund_code: string | null;
-  status: string;
-  value: string | null;
-  value_source: string | null;
-  value_as_of: string | null;
-  known_at: string | null;
-  remaining_invested_capital: string | null;
-  coverage: BxWealthCoverage;
-  unpriced_children: string[];
-  unpriced_names: string[];
-  children: BxWealthPortfolioNode[];
-}
-
-/** Hierarchy response. */
-export interface BxWealthPortfolioHierarchy {
-  as_of: string;
-  known_as_of: string | null;
-  currency: string;
-  coverage: BxWealthCoverage;
-  value: string | null;
-  root: BxWealthPortfolioNode | null;
-  /** Person-portfolio trees, separate from the household BX Wealth root. */
-  allocation_roots?: BxWealthPortfolioNode[];
-}
-
 /** One contribution row. */
 export interface BxWealthContribution {
   id: string;
@@ -80,6 +39,8 @@ export interface BxWealthContribution {
   investment_name: string;
   source_document_id: string;
   source_page: number;
+  portfolio_id?: string | null;
+  portfolio_path?: { portfolio_id: string; name: string }[] | null;
 }
 
 /** One distribution row. */
@@ -104,53 +65,6 @@ export interface BxWealthValuation {
   source_page: number;
 }
 
-/** One priced component of a portfolio value. */
-export interface BxWealthValuationComponent {
-  asset_id: string;
-  quantity: string;
-  quantity_as_of: string;
-  price: string;
-  price_source: string;
-  /** Reporting source id, when the server supplies it. */
-  price_source_id?: string;
-  /** Adjustment basis of the price, when the server supplies it. */
-  price_adjustment?: string;
-  price_as_of: string;
-  value: string;
-}
-
-/** Portfolio detail response. */
-export interface BxWealthPortfolioDetail {
-  as_of: string;
-  known_as_of: string | null;
-  portfolio: {
-    portfolio_id: string;
-    name: string;
-    node_kind: string;
-    fund_code: string | null;
-    status: string;
-  };
-  summary: {
-    value: string | null;
-    value_source: string | null;
-    value_as_of: string | null;
-    known_at: string | null;
-    remaining_invested_capital: string | null;
-    coverage: BxWealthCoverage;
-    currency: string;
-    components: BxWealthValuationComponent[];
-    unpriced: string[];
-    unpriced_names: string[];
-  };
-  contributions: BxWealthContribution[];
-  distributions: BxWealthDistribution[];
-  valuations: BxWealthValuation[];
-  missing_periods: string[];
-  derivation?: Record<string, string>;
-  investment_details: unknown[];
-  children: BxWealthPortfolioNode[];
-}
-
 /** Document list row. */
 export interface BxWealthDocument {
   id: string;
@@ -164,6 +78,8 @@ export interface BxWealthDocument {
   size_bytes: number;
   mime_type: string;
   page_count: number | null;
+  portfolio_id?: string | null;
+  portfolio_path?: { portfolio_id: string; name: string }[] | null;
   content_url: string;
 }
 

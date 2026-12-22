@@ -41,14 +41,18 @@ export function normalizeSearchQuery(query: string): string {
 export const queryKeys = {
   health: () => ["health"] as const,
 
-  bxWealth: {
-    status: () => ["bx-wealth", "status"] as const,
-    hierarchy: (params?: { asOf?: string | null; knownAsOf?: string | null }) =>
-      ["bx-wealth", "portfolio-hierarchy", params ?? {}] as const,
-    portfolio: (
+  portfolios: {
+    all: () => ["portfolios"] as const,
+    tree: (params?: { asOf?: string | null; knownAsOf?: string | null }) =>
+      ["portfolios", "tree", params ?? {}] as const,
+    detail: (
       portfolioId: string,
       params?: { asOf?: string | null; knownAsOf?: string | null },
-    ) => ["bx-wealth", "portfolio", portfolioId, params ?? {}] as const,
+    ) => ["portfolios", "detail", portfolioId, params ?? {}] as const,
+  },
+
+  bxWealth: {
+    status: () => ["bx-wealth", "status"] as const,
     documents: (filters?: Record<string, string>) =>
       ["bx-wealth", "documents", filters ?? {}] as const,
     documentContent: (documentId: string) =>

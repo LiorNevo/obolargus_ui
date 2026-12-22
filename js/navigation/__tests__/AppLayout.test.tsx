@@ -44,9 +44,9 @@ const navigation: NavigationEntry[] = [
     availability: "available",
   },
   {
-    id: "portfolios",
-    path: "/portfolios",
-    label: "BX Wealth",
+    id: "documents",
+    path: "/documents",
+    label: "Documents & Tax",
     availability: "available",
   },
 ];
@@ -74,6 +74,7 @@ describe("AppLayout navigation groups", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Morpheus" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "BX Wealth" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Portfolios" })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Documents & Tax" })).toBeInTheDocument();
   });
 });

@@ -8,8 +8,6 @@ import type {
   BxWealthSheetPreview,
   BxWealthList,
   BxWealthMigrationSet,
-  BxWealthPortfolioDetail,
-  BxWealthPortfolioHierarchy,
   BxWealthRun,
   BxWealthStatus,
   BxWealthTaxRecord,
@@ -56,44 +54,6 @@ export async function fetchBxWealthStatus(
 ): Promise<BxWealthStatus> {
   return readJson(
     await apiFetch("/bx-wealth/status", { signal }),
-  );
-}
-
-/** Optional time-travel parameters for BX portfolio reads. */
-export interface BxWealthTimeParams {
-  asOf?: string | null;
-  knownAsOf?: string | null;
-}
-
-function portfolioQuery(params?: BxWealthTimeParams): string {
-  const query = new URLSearchParams();
-  if (params?.asOf) query.set("as_of", params.asOf);
-  if (params?.knownAsOf) query.set("known_as_of", params.knownAsOf);
-  const text = query.toString();
-  return text ? `?${text}` : "";
-}
-
-/** Reads the portfolio hierarchy. */
-export async function fetchBxWealthHierarchy(
-  params?: BxWealthTimeParams,
-  signal?: AbortSignal,
-): Promise<BxWealthPortfolioHierarchy> {
-  return readJson(
-    await apiFetch(`/bx-wealth/portfolios${portfolioQuery(params)}`, { signal }),
-  );
-}
-
-/** Reads one portfolio. */
-export async function fetchBxWealthPortfolio(
-  portfolioId: string,
-  params?: BxWealthTimeParams,
-  signal?: AbortSignal,
-): Promise<BxWealthPortfolioDetail> {
-  return readJson(
-    await apiFetch(
-      `/bx-wealth/portfolios/${portfolioId}${portfolioQuery(params)}`,
-      { signal },
-    ),
   );
 }
 
@@ -235,23 +195,4 @@ export async function fetchBxWealthMigrations(
   signal?: AbortSignal,
 ): Promise<BxWealthList<BxWealthMigrationSet>> {
   return readJson(await apiFetch("/bx-wealth/migrations", { signal }));
-}
-
-/** Moves a position or a portion of one to another portfolio. */
-export async function transferPosition(
-  portfolioId: string,
-  request: {
-    asset_id: string;
-    to_portfolio_id: string;
-    quantity: string;
-    effective_date: string;
-  },
-): Promise<{ event_id: string }> {
-  return readJson(
-    await apiFetch(`/portfolios/${portfolioId}/transfers`, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify(request),
-    }),
-  );
 }

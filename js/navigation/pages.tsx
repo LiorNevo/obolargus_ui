@@ -3,12 +3,13 @@ import { Navigate } from "react-router-dom";
 import type { PageDefinition } from "lx_client/js/navigation/types";
 import PlaceholderPage from "lx_client/js/components/PlaceholderPage";
 import { TestPage } from "../components/TestPage";
+import { LegacyPortfoliosRedirect } from "../pages/LegacyPortfoliosRedirect";
 
 // Page entry points are split out of the app shell so an offline launch can
 // render navigation before a page chunk is requested.
 const LazyDashboardPage = lazy(() => import("../pages/DashboardPage"));
 const LazyDataLoadPage = lazy(() => import("../pages/DataLoadPage"));
-const LazyBxWealthPage = lazy(() => import("../pages/BxWealthPage"));
+const LazyDocumentsTaxPage = lazy(() => import("../pages/DocumentsTaxPage"));
 const LazySemanticLayerPage = lazy(() => import("../pages/SemanticLayerPage"));
 const LazyCalendarsPage = lazy(() => import("../pages/CalendarsPage"));
 const LazyAutomationLandingPage = lazy(
@@ -44,8 +45,8 @@ function suspense(element: ReactNode): ReactNode {
  * User-facing page registry for the financial workspace.
  *
  * The dashboard is the landing page. Data Load, the semantic layer, calendars,
- * automation, BX Wealth, and Morpheus are available; unshipped areas render an
- * honest "not yet available" placeholder until they ship. The developer-only component test page is registered last with
+ * automation, Documents & Tax, and Morpheus are available; unshipped
+ * areas render an honest "not yet available" placeholder until they ship. The developer-only component test page is registered last with
  * `showInNavigation: false`, so it resolves by direct URL but never appears in
  * user navigation. A hidden `/dashboard` redirect keeps existing bookmarks
  * working. Visibility is explicit on every page; authentication enforcement is
@@ -164,15 +165,26 @@ export const PAGES: PageDefinition[] = [
     element: suspense(<LazyMorpheusPage />),
   },
   {
-    id: "portfolios",
+    id: "portfolios-legacy",
     path: "/portfolios",
-    label: "BX Wealth",
-    title: "BX Wealth",
+    label: "Portfolios",
+    title: "Portfolios",
+    visibility: "restricted",
+    requiredPermission: "portfolio:view",
+    availability: "available",
+    showInNavigation: false,
+    element: <LegacyPortfoliosRedirect />,
+  },
+  {
+    id: "documents",
+    path: "/documents",
+    label: "Documents & Tax",
+    title: "Documents & Tax",
     visibility: "restricted",
     requiredPermission: "portfolio:view",
     availability: "available",
     showInNavigation: true,
-    element: suspense(<LazyBxWealthPage />),
+    element: suspense(<LazyDocumentsTaxPage />),
   },
   {
     id: "analysis",

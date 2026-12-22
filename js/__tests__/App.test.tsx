@@ -44,11 +44,14 @@ describe("App", () => {
 
     const primary = screen.getByRole("navigation", { name: "Primary" });
     expect(
+      within(primary).queryByRole("link", { name: /Analysis/ }),
+    ).toBeNull();
+    expect(
       within(primary).queryByRole("link", { name: /Portfolios/ }),
     ).toBeNull();
     expect(
-      within(primary).queryByRole("link", { name: /Analysis/ }),
-    ).toBeNull();
+      within(primary).getByRole("link", { name: /Documents & Tax/ }),
+    ).toHaveAttribute("href", "/documents");
     expect(
       within(primary).getByRole("link", { name: /Dashboard/ }),
     ).toHaveAttribute("href", "/");
@@ -57,12 +60,19 @@ describe("App", () => {
     ).toBeNull();
   });
 
-  it("renders the BX Wealth page for /portfolios", async () => {
-    await renderAppAt("/portfolios");
-
+  it("redirects the retired /portfolios route to the dashboard", async () => {
+    const view = await renderAppAt("/portfolios");
+    expect(view.container).toBeTruthy();
     expect(
-      screen.getByRole("heading", { level: 1, name: "BX Wealth" }),
+      await screen.findByRole(
+        "region",
+        { name: "Dashboard" },
+        { timeout: 15_000 },
+      ),
     ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("heading", { level: 1, name: "Portfolios" }),
+    ).not.toBeInTheDocument();
   });
 
   it("uses the production router when none is injected", async () => {

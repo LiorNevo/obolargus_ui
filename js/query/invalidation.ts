@@ -54,6 +54,11 @@ export async function invalidateAfterSourceToggle(
   ]);
 }
 
+/** Invalidates every cached unified portfolio tree/detail read. */
+export async function invalidatePortfolios(client: QueryClient): Promise<void> {
+  await client.invalidateQueries({ queryKey: queryKeys.portfolios.all() });
+}
+
 /** Invalidates history, affected market series, and asset search after a load. */
 export async function invalidateAfterLoad(
   client: QueryClient,

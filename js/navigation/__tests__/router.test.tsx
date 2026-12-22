@@ -11,7 +11,7 @@ import { semanticDictionaryResponse } from "../../pages/semantic-layer/__fixture
 
 const NESTED_PAGE: PageDefinition = {
   id: "holdings",
-  path: "/portfolios/holdings",
+  path: "/nested/holdings",
   label: "Holdings",
   title: "Holdings",
   visibility: "restricted",
@@ -63,22 +63,20 @@ describe("URL-driven routing", () => {
     expect(router.state.location.pathname).toBe("/");
   });
 
-  it("renders a registered page directly without visiting the landing page", async () => {
-    await renderRoute("/portfolios");
-
+  it("redirects the retired portfolios route to the dashboard", async () => {
+    const { router } = await renderRoute("/portfolios");
     expect(
-      await screen.findByRole("heading", { level: 1, name: "BX Wealth" }),
+      await screen.findByRole(
+        "region",
+        { name: "Dashboard" },
+        { timeout: 15_000 },
+      ),
     ).toBeInTheDocument();
-    expect(
-      screen.queryByRole("region", { name: "Dashboard" }),
-    ).not.toBeInTheDocument();
-    expect(
-      screen.queryByText("This area is not yet available."),
-    ).not.toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/");
   });
 
   it("renders a nested registered path directly", async () => {
-    await renderRoute("/portfolios/holdings", [...PAGES, NESTED_PAGE]);
+    await renderRoute("/nested/holdings", [...PAGES, NESTED_PAGE]);
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Holdings" }),
@@ -95,15 +93,15 @@ describe("URL-driven routing", () => {
   });
 
   it("renders the same page when the same URL is loaded again", async () => {
-    const first = await renderRoute("/portfolios");
+    const first = await renderRoute("/nested/holdings", [...PAGES, NESTED_PAGE]);
     expect(
-      await screen.findByRole("heading", { level: 1, name: "BX Wealth" }),
+      screen.getByRole("heading", { level: 1, name: "Holdings" }),
     ).toBeInTheDocument();
     first.unmount();
 
-    await renderRoute("/portfolios");
+    await renderRoute("/nested/holdings", [...PAGES, NESTED_PAGE]);
     expect(
-      await screen.findByRole("heading", { level: 1, name: "BX Wealth" }),
+      screen.getByRole("heading", { level: 1, name: "Holdings" }),
     ).toBeInTheDocument();
   });
 
