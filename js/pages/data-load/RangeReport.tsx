@@ -2,6 +2,7 @@ import React, { memo, useMemo } from "react";
 import type { RangeReport as RangeReportType } from "../../types/dataLoad";
 import { RunOutcomeTable } from "./RunOutcomeTable";
 import { groupRangeReport } from "./runGroups";
+import { SourceNotices } from "./SourceNotices";
 
 /** Range summary plus the shared grouped/filterable results table. */
 export const RangeReport = memo(function RangeReport({
@@ -44,6 +45,7 @@ export const RangeReport = memo(function RangeReport({
             report.totals.storage_failure}
         </dd>
       </dl>
+      <SourceNotices notices={report.notices ?? report.dates.flatMap((date) => date.notices ?? [])} />
       <RunOutcomeTable
         groups={groups}
         tableKey={`data-load-range-report-${report.range_group_id}`}

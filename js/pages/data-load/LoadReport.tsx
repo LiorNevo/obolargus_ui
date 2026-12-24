@@ -3,6 +3,7 @@ import type { LoadReport as LoadReportData } from "../../types/dataLoad";
 import { outcomeLabel } from "./outcomes";
 import { RunOutcomeTable } from "./RunOutcomeTable";
 import { groupLoadReport } from "./runGroups";
+import { SourceNotices } from "./SourceNotices";
 
 export { outcomeLabel } from "./outcomes";
 
@@ -83,6 +84,8 @@ export const LoadReport = memo(function LoadReport({
           </ul>
         </div>
       )}
+
+      <SourceNotices notices={report.notices} />
 
       <RunOutcomeTable
         groups={groups}

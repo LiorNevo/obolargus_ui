@@ -799,3 +799,47 @@ button.obolargus_search_result_toggle.lx_client_button:hover {
   justify-content: flex-end;
   gap: var(--space-2);
 }
+
+.obolargus_source_connection {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-top: 0.35rem;
+}
+
+.obolargus_provider_connection_status {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+}
+
+.obolargus_provider_connection_actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+
+.obolargus_provider_connection_link {
+  font-weight: 600;
+}
+
+.obolargus_provider_connection_footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.obolargus_notice_banner {
+  border: 1px solid currentColor;
+  border-radius: var(--border-radius, 0);
+  padding: 0.75rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.obolargus_notice_banner ul {
+  margin: 0.35rem 0 0;
+  padding-left: 1.25rem;
+}

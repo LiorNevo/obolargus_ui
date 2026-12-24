@@ -97,5 +97,23 @@ describe("automation query options", () => {
 
     await runLogsQueryOptions("r1").queryFn?.(context);
     expect(api.fetchRunLogs).toHaveBeenCalledWith("r1");
+    await runMessagesQueryOptions("r1").queryFn?.(context);
+    expect(api.fetchRunMessages).toHaveBeenCalledWith("r1", {});
+  });
+
+  it("rejects missing ids in every query function", async () => {
+    const cases: Array<{ name: string; fn: () => unknown; pattern: RegExp }> = [
+      { name: "versions", fn: () => versionsQueryOptions(undefined).queryFn?.(context), pattern: /flow id/i },
+      { name: "version", fn: () => versionQueryOptions("f1", undefined).queryFn?.(context), pattern: /version/i },
+      { name: "audit", fn: () => auditQueryOptions(undefined).queryFn?.(context), pattern: /flow id/i },
+      { name: "context", fn: () => contextQueryOptions(undefined).queryFn?.(context), pattern: /flow id/i },
+      { name: "triggers", fn: () => triggersQueryOptions(undefined).queryFn?.(context), pattern: /flow id/i },
+      { name: "run", fn: () => runQueryOptions(undefined).queryFn?.(context), pattern: /run id/i },
+      { name: "messages", fn: () => runMessagesQueryOptions(undefined).queryFn?.(context), pattern: /run id/i },
+      { name: "logs", fn: () => runLogsQueryOptions(undefined).queryFn?.(context), pattern: /run id/i },
+    ];
+    for (const item of cases) {
+      await expect(Promise.resolve().then(item.fn)).rejects.toThrow(item.pattern);
+    }
   });
 });

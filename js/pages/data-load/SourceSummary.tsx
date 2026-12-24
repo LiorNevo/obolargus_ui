@@ -15,6 +15,8 @@ export interface SourceSummaryProps {
   refreshing?: boolean;
   onRefresh: () => void;
   onToggle: (source: SourceCatalogEntry, enabled: boolean) => void;
+  isPrimaryOwner?: boolean;
+  onConnectionAction?: (source: SourceCatalogEntry) => void;
 }
 
 /** Compact source health with the full catalog behind a secondary dialog. */
@@ -25,6 +27,8 @@ export function SourceSummary({
   refreshing = false,
   onRefresh,
   onToggle,
+  isPrimaryOwner = false,
+  onConnectionAction,
 }: SourceSummaryProps) {
   const [manageOpen, setManageOpen] = useState(false);
   const enabledCount = sources.filter((source) => source.enabled).length;
@@ -63,6 +67,30 @@ export function SourceSummary({
                 <span className="obolargus_source_summary_meta">
                   {source.source_id} · priority {source.priority}
                 </span>
+                {source.connection ? (
+                  <span className="obolargus_source_connection">
+                    <Badge
+                      tone={
+                        source.connection.state === "connected"
+                          ? "success"
+                          : source.connection.state === "reconnect_required"
+                            ? "warning"
+                            : "neutral"
+                      }
+                    >
+                      {source.connection.state === "connected"
+                        ? "Connected"
+                        : source.connection.state === "reconnect_required"
+                          ? "Reconnect required"
+                          : "Not connected"}
+                    </Badge>
+                    {source.connection.message ? (
+                      <span className="obolargus_source_reason">
+                        {source.connection.message}
+                      </span>
+                    ) : null}
+                  </span>
+                ) : null}
                 {source.unavailable_reason ? (
                   <span className="obolargus_source_reason">
                     {source.unavailable_reason}
@@ -73,6 +101,19 @@ export function SourceSummary({
                 <Badge tone={source.enabled ? "success" : "neutral"}>
                   {source.enabled ? "enabled" : "disabled"}
                 </Badge>
+                {isPrimaryOwner && onConnectionAction && source.connection ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => onConnectionAction(source)}
+                  >
+                    {source.connection.state === "connected"
+                      ? "Manage"
+                      : source.connection.state === "reconnect_required"
+                        ? "Reconnect"
+                        : "Connect"}
+                  </Button>
+                ) : null}
                 <SourceToggle
                   source={source}
                   enabledCount={enabledCount}
@@ -97,6 +138,8 @@ export function SourceSummary({
           refreshing={refreshing}
           onRefresh={onRefresh}
           onToggle={onToggle}
+          isPrimaryOwner={isPrimaryOwner}
+          onConnectionAction={onConnectionAction}
         />
       </Modal>
     </section>

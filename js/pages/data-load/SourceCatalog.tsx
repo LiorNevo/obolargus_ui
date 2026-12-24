@@ -1,5 +1,6 @@
 import React, { memo, useMemo } from "react";
 import { Table } from "lx_client/js/components/Table";
+import { Badge } from "lx_client/js/components/Badge";
 import { Button } from "lx_client/js/components/Button";
 import type { TableColumnDef } from "lx_client/js/components/Table";
 import type { SourceCatalogEntry } from "../../types/dataLoad";
@@ -13,6 +14,8 @@ export interface SourceCatalogProps {
   refreshing?: boolean;
   onRefresh: () => void;
   onToggle: (source: SourceCatalogEntry, enabled: boolean) => void;
+  isPrimaryOwner?: boolean;
+  onConnectionAction?: (source: SourceCatalogEntry) => void;
 }
 
 /** Table of configured sources, including disabled ones. */
@@ -23,6 +26,8 @@ export const SourceCatalog = memo(function SourceCatalog({
   refreshing = false,
   onRefresh,
   onToggle,
+  isPrimaryOwner = false,
+  onConnectionAction,
 }: SourceCatalogProps) {
   const enabledCount = sources.filter((source) => source.enabled).length;
   const columns = useMemo<TableColumnDef<SourceCatalogEntry>[]>(
@@ -59,6 +64,43 @@ export const SourceCatalog = memo(function SourceCatalog({
               busy={busySourceId === row.original.source_id}
               onToggle={onToggle}
             />
+            {row.original.connection ? (
+              <div className="obolargus_source_connection">
+                <Badge
+                  tone={
+                    row.original.connection.state === "connected"
+                      ? "success"
+                      : row.original.connection.state === "reconnect_required"
+                        ? "warning"
+                        : "neutral"
+                  }
+                >
+                  {row.original.connection.state === "connected"
+                    ? "Connected"
+                    : row.original.connection.state === "reconnect_required"
+                      ? "Reconnect required"
+                      : "Not connected"}
+                </Badge>
+                {row.original.connection.message ? (
+                  <p className="obolargus_source_reason">
+                    {row.original.connection.message}
+                  </p>
+                ) : null}
+                {isPrimaryOwner && onConnectionAction ? (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    onClick={() => onConnectionAction(row.original)}
+                  >
+                    {row.original.connection.state === "connected"
+                      ? "Manage"
+                      : row.original.connection.state === "reconnect_required"
+                        ? "Reconnect"
+                        : "Connect"}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
             {row.original.unavailable_reason && (
               <p className="obolargus_source_reason">
                 {row.original.unavailable_reason}
@@ -68,7 +110,7 @@ export const SourceCatalog = memo(function SourceCatalog({
         ),
       },
     ],
-    [busySourceId, enabledCount, onToggle],
+    [busySourceId, enabledCount, isPrimaryOwner, onConnectionAction, onToggle],
   );
 
   return (

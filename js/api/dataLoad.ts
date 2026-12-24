@@ -5,8 +5,10 @@ import {
   type ApiFetchOptions,
 } from "./http";
 import type {
+  ConnectionStart,
   DomainCatalog,
   HistoryDetail,
+  ProviderConnectionStatus,
   HistoryFiltersValue,
   HistoryPage,
   IdentifierSearchParams,
@@ -295,4 +297,40 @@ export function fetchProgress(
     `/data-load/history/groups/${encodeURIComponent(groupId)}/progress`,
     { signal },
   );
+}
+
+
+const SCHWAB_CONNECTION_PATH =
+  "/data-load/providers/charles_schwab/connection";
+
+/** Reads the safe Charles Schwab connection status. */
+export function fetchProviderConnection(
+  signal?: AbortSignal,
+): Promise<ProviderConnectionStatus> {
+  return request<ProviderConnectionStatus>(SCHWAB_CONNECTION_PATH, { signal });
+}
+
+/** Starts the Charles Schwab OAuth flow and returns the authorize URL. */
+export function startProviderConnection(): Promise<ConnectionStart> {
+  return request<ConnectionStart>(`${SCHWAB_CONNECTION_PATH}/start`, {
+    method: "POST",
+  });
+}
+
+/** Completes the flow with the pasted final redirect URL. */
+export function completeProviderConnection(
+  redirectUrl: string,
+): Promise<ProviderConnectionStatus> {
+  return request<ProviderConnectionStatus>(`${SCHWAB_CONNECTION_PATH}/complete`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ redirect_url: redirectUrl }),
+  });
+}
+
+/** Disconnects/clears the stored Charles Schwab authorization. */
+export function disconnectProviderConnection(): Promise<ProviderConnectionStatus> {
+  return request<ProviderConnectionStatus>(SCHWAB_CONNECTION_PATH, {
+    method: "DELETE",
+  });
 }

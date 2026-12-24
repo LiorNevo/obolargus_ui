@@ -91,3 +91,61 @@ describe("SourceCatalog", () => {
     expect(screen.getAllByText("Yahoo Finance").length).toBeGreaterThan(0);
   });
 });
+
+describe("SourceCatalog connection controls", () => {
+  it("shows Charles Schwab connection state and primary-owner controls", async () => {
+    const user = userEvent.setup();
+    const onConnectionAction = jest.fn();
+    const schwab: SourceCatalogEntry = {
+      ...SOURCE,
+      source_id: "charles_schwab",
+      display_name: "Charles Schwab",
+      priority: 5,
+      connection: {
+        state: "reconnect_required",
+        access_token_expires_at: null,
+        refresh_token_expires_at: null,
+        message: "Reconnect required",
+      },
+    };
+    render(
+      <SourceCatalog
+        sources={[schwab]}
+        busySourceId={null}
+        onRefresh={() => undefined}
+        onToggle={() => undefined}
+        isPrimaryOwner
+        onConnectionAction={onConnectionAction}
+      />,
+    );
+    expect(screen.getAllByText("Reconnect required").length).toBeGreaterThan(0);
+    await user.click(screen.getByRole("button", { name: "Reconnect" }));
+    expect(onConnectionAction).toHaveBeenCalledWith(schwab);
+  });
+
+  it("hides connection controls for non-primary owners", () => {
+    const schwab: SourceCatalogEntry = {
+      ...SOURCE,
+      source_id: "charles_schwab",
+      display_name: "Charles Schwab",
+      connection: {
+        state: "not_connected",
+        access_token_expires_at: null,
+        refresh_token_expires_at: null,
+        message: "Authorization required",
+      },
+    };
+    render(
+      <SourceCatalog
+        sources={[schwab]}
+        busySourceId={null}
+        onRefresh={() => undefined}
+        onToggle={() => undefined}
+        isPrimaryOwner={false}
+        onConnectionAction={() => undefined}
+      />,
+    );
+    expect(screen.getByText("Not connected")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
+  });
+});

@@ -24,6 +24,8 @@ import type {
   SourceCatalogEntry,
 } from "../types/dataLoad";
 import { DataLoadApiError } from "../api/dataLoad";
+import { AUTH_ENABLED } from "../auth/config";
+import { useAuthStore } from "../auth/store";
 import {
   OfflineUnavailableError,
   normalizeOfflineError,
@@ -58,6 +60,7 @@ import { SourceSummary } from "./data-load/SourceSummary";
 import { HistoryPanel } from "./data-load/HistoryPanel";
 import { RunDetailModal } from "./data-load/RunDetailModal";
 import { ManualLoadModal } from "./data-load/ManualLoadModal";
+import { ProviderConnectionDialog } from "./data-load/ProviderConnectionDialog";
 import { rangeReportFromDetail } from "./data-load/reportFromDetail";
 import { DocumentImportSection } from "./data-load/imports/DocumentImportSection";
 import "./data-load/data-load.css";
@@ -198,7 +201,12 @@ export function DataLoadPage() {
   const [returnNotice, setReturnNotice] = useState<string | null>(null);
   const [stopping, setStopping] = useState(false);
   const [manualLoadOpen, setManualLoadOpen] = useState(false);
+  const [connectionSource, setConnectionSource] = useState<SourceCatalogEntry | null>(null);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const authPrimaryOwner = useAuthStore(
+    (state) => state.actor?.isPrimaryOwner === true,
+  );
+  const isPrimaryOwner = !AUTH_ENABLED || authPrimaryOwner;
   const restoredNoticeRef = useRef(false);
   const terminalHandledRef = useRef<string | null>(null);
 
@@ -490,6 +498,11 @@ export function DataLoadPage() {
     void sourcesQuery.refetch();
   }, [sourcesQuery]);
 
+  const handleConnectionChanged = useCallback(async () => {
+    await sourcesQuery.refetch();
+    setSourceMessage("Charles Schwab connection updated.");
+  }, [sourcesQuery]);
+
   const handleSelectHistory = useCallback(
     (entryId: string) => {
       setRestoredDetailId(null);
@@ -650,6 +663,8 @@ export function DataLoadPage() {
                     refreshing={catalogRefreshing}
                     onRefresh={handleSourceRefresh}
                     onToggle={onToggle}
+                    isPrimaryOwner={isPrimaryOwner}
+                    onConnectionAction={setConnectionSource}
                   />
                 </div>
               </div>
@@ -847,6 +862,14 @@ export function DataLoadPage() {
           setResetConfirmOpen(false);
           reset();
         }}
+      />
+
+      <ProviderConnectionDialog
+        open={connectionSource !== null}
+        sourceName={connectionSource?.display_name ?? "Charles Schwab"}
+        connection={connectionSource?.connection}
+        onClose={() => setConnectionSource(null)}
+        onConnectionChanged={handleConnectionChanged}
       />
 
       <ManualLoadModal

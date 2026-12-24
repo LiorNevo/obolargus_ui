@@ -18,6 +18,38 @@ export interface DomainCatalog {
   domains: DomainEntry[];
 }
 
+export type SourceConnectionState =
+  | "not_connected"
+  | "connected"
+  | "reconnect_required";
+
+export interface SourceConnectionStatus {
+  state: SourceConnectionState;
+  access_token_expires_at: string | null;
+  refresh_token_expires_at: string | null;
+  message: string | null;
+}
+
+export interface ProviderConnectionStatus extends SourceConnectionStatus {
+  provider: string;
+  configured: boolean;
+  credentials_present: boolean;
+}
+
+export interface ConnectionStart {
+  provider: string;
+  authorize_url: string;
+  state: string;
+  expires_at: string;
+}
+
+export interface SourceNotice {
+  source_id: string;
+  display_name: string;
+  code: "authorization_required" | "reconnect_required";
+  message: string;
+}
+
 export interface SourceCatalogEntry {
   source_id: string;
   display_name: string;
@@ -27,6 +59,7 @@ export interface SourceCatalogEntry {
   supported_data_domains: string[];
   selectable_for_domain: boolean;
   unavailable_reason: string | null;
+  connection?: SourceConnectionStatus | null;
 }
 
 export interface SourceCatalogResponse {
@@ -214,6 +247,7 @@ export interface LoadReport {
   assets_adopted: number;
   per_source_attempted: Record<string, number>;
   per_source_failed: Record<string, number>;
+  notices?: SourceNotice[];
   identifiers: IdentifierOutcome[];
   started_at: string;
   ended_at: string;
@@ -256,6 +290,7 @@ export interface DateLoadSummary {
   assets_adopted: number;
   per_source_attempted: Record<string, number>;
   per_source_failed: Record<string, number>;
+  notices?: SourceNotice[];
   started_at: string;
   ended_at: string;
   duration_ms: number;
@@ -287,6 +322,7 @@ export interface RangeReport {
   totals: RangeTotals;
   run_ids: Array<string | null>;
   dates: DateLoadSummary[];
+  notices?: SourceNotice[];
   started_at: string;
   ended_at: string;
   duration_ms: number;

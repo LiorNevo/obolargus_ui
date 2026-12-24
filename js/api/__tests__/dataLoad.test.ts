@@ -260,3 +260,33 @@ describe("dataLoad API mutations and reads", () => {
     );
   });
 });
+
+describe("Charles Schwab connection API client", () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it("calls the connection routes with safe request shapes", async () => {
+    const api = await import("../dataLoad");
+    const spy = jest.spyOn(globalThis, "fetch").mockImplementation(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({
+          provider: "charles_schwab",
+          configured: true,
+          credentials_present: true,
+          state: "not_connected",
+          access_token_expires_at: null,
+          refresh_token_expires_at: null,
+          message: "Authorization required",
+        }), { status: 200, headers: { "content-type": "application/json" } }),
+      ),
+    );
+    await api.fetchProviderConnection();
+    expect(String(spy.mock.calls[0][0])).toContain("/data-load/providers/charles_schwab/connection");
+    await api.startProviderConnection();
+    expect(spy.mock.calls[1][1]).toMatchObject({ method: "POST" });
+    await api.completeProviderConnection("https://liorplayground.mooo.com/?code=x");
+    expect(String(spy.mock.calls[2][0])).toContain("/data-load/providers/charles_schwab/connection/complete");
+    expect(String(spy.mock.calls[2][1]?.body)).toContain("redirect_url");
+    await api.disconnectProviderConnection();
+    expect(spy.mock.calls[3][1]).toMatchObject({ method: "DELETE" });
+  });
+});

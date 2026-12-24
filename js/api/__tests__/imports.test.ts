@@ -4,11 +4,13 @@ import {
   createImportSession,
   decideImportSubject,
   discardImport,
+  downloadImportFile,
   fetchImportAdapters,
   fetchImportPreview,
   fetchImportSessions,
   saveImportMapping,
   scanWatchedFolder,
+  setImportDestination,
   updateImportSource,
   uploadImportFiles,
 } from "../imports";
@@ -48,7 +50,38 @@ describe("imports API", () => {
     await updateImportSource("/tmp");
     fetchMock.mockImplementation(async () => jsonResponse({ sessions: [] }));
     await scanWatchedFolder();
+    fetchMock.mockImplementation(async () =>
+      jsonResponse({ session_id: "session-1", destination_portfolio_id: "p1" }),
+    );
+    await setImportDestination("session-1", "p1");
     expect(fetchMock).toHaveBeenCalled();
+  });
+
+  it("downloads an import file and surfaces server errors", async () => {
+    const blob = new Blob(["csv"]);
+    const fetchMock = jest.spyOn(globalThis, "fetch").mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      blob: async () => blob,
+    } as Response);
+    await expect(downloadImportFile("session-1", "file-1")).resolves.toBe(blob);
+    expect(String(fetchMock.mock.calls[0][0])).toContain(
+      "/imports/session-1/files/file-1/content",
+    );
+
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse({ error: { message: "file not found" } }, 404),
+    );
+    await expect(downloadImportFile("session-1", "missing")).rejects.toThrow(
+      "file not found",
+    );
+
+    fetchMock.mockResolvedValueOnce(
+      new Response("plain failure", { status: 500 }),
+    );
+    await expect(downloadImportFile("session-1", "broken")).rejects.toThrow(
+      "Import download failed with status 500",
+    );
   });
 
   it("saves an allocation mapping for a staged record", async () => {

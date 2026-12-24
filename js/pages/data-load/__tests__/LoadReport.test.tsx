@@ -103,3 +103,22 @@ describe("LoadReport", () => {
     ).toBeGreaterThan(0);
   });
 });
+
+describe("LoadReport source notices", () => {
+  it("shows a non-blocking notice for skipped sources", () => {
+    const skipped = report({
+      notices: [
+        {
+          source_id: "charles_schwab",
+          display_name: "Charles Schwab",
+          code: "reconnect_required",
+          message: "Reconnect required",
+        },
+      ],
+    });
+    render(<LoadReport report={skipped} />);
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Charles Schwab: Reconnect required",
+    );
+  });
+});

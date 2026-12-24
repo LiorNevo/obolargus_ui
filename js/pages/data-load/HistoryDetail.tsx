@@ -3,6 +3,7 @@ import type { HistoryDetail as HistoryDetailType } from "../../types/dataLoad";
 import { LoadReport } from "./LoadReport";
 import { RunOutcomeTable } from "./RunOutcomeTable";
 import { groupLoadReport } from "./runGroups";
+import { SourceNotices } from "./SourceNotices";
 
 /** Read-only detail for a run, range, or configuration change. */
 export const HistoryDetail = memo(function HistoryDetail({
@@ -58,6 +59,7 @@ export const HistoryDetail = memo(function HistoryDetail({
         </dl>
       )}
       {detail.load && <LoadReport report={detail.load.report} />}
+      {detail.range ? <SourceNotices notices={detail.range.dates.flatMap((section) => section.report.notices ?? [])} /> : null}
       {detail.range && (
         <div className="obolargus_history_range_detail">
           <dl className="obolargus_report_summary">
